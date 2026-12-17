@@ -15,7 +15,7 @@ func after_each() -> void:
 func test_progress_and_settings_survive_a_restart() -> void:
 	var progress := Progress.new()  # Progress before the "restart".
 	progress.record(1, EASY, 1, 2, 180, 62.5)  # A passed play to save.
-	var settings := {"music": false, "sfx": true, "vibration": false, "vinculum": false}  # Settings to save.
+	var settings := {"music": false, "sfx": true, "vibration": false, "vinculum": false, "solution": false}  # Settings to save.
 	var error := SaveStore.new(TEST_PATH).save(progress, settings)  # Write the file.
 	assert_eq(error, OK)  # Saving worked.
 
@@ -49,5 +49,5 @@ func test_missing_file_keeps_defaults() -> void:
 	var progress := Progress.new()  # Empty progress.
 	var settings := SaveStore.default_settings()  # Default settings.
 	SaveStore.new(TEST_PATH).load_into(progress, settings)  # No file exists yet.
-	assert_eq(settings, {"music": true, "sfx": true, "vibration": true, "vinculum": true})  # Everything on by default (the vinculum too, D-037).
+	assert_eq(settings, {"music": true, "sfx": true, "vibration": true, "vinculum": true, "solution": true})  # Everything on by default (the vinculum and Show solution too, D-037, D-039).
 	assert_false(progress.is_level_open(1, EASY, 2))  # Only Level 1 is open.

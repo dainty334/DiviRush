@@ -1,5 +1,5 @@
-# Settings: Music, Sound effects, Vibration and Vinculum on/off, saved on the device
-# (D-008, D-009, D-010, D-037).
+# Settings: Music, Sound effects, Vibration, Vinculum and Show solution on/off, saved on the device
+# (D-008, D-009, D-010, D-037, D-039).
 extends ScreenBase  # Shared background, margins and column.
 
 const NO_ICON := -1  # Marks a row that shows a small drawing instead of an icon from the sheet.
@@ -8,6 +8,7 @@ const ROWS := [  # [save key, icon, label]
 	["sfx", UiKit.Icon.SOUND, "Sound effects"],  # One switch as [save key, icon, name].
 	["vibration", UiKit.Icon.VIBRATION, "Vibration"],  # One switch as [save key, icon, name].
 	["vinculum", NO_ICON, "Vinculum"],  # Item cards show 8)56 with the vinculum when on, 56 ÷ 8 when off (D-037).
+	["solution", NO_ICON, "Show solution"],  # After a miss, show how to solve the item (D-039).
 ]  # End of the list.
 
 
@@ -35,10 +36,13 @@ func _switch_row(key: String, which: int, text: String) -> PanelContainer:
 	var row := HBoxContainer.new()  # Icon, name and switch side by side.
 	row.add_theme_constant_override("separation", 28)  # Space between them.
 	card.add_child(row)  # Put the row on the card.
-	if which == NO_ICON:  # The Vinculum row ...
-		var picture := CenterContainer.new()  # ... has a 96 px space, like the icons,
+	if which == NO_ICON:  # The Vinculum and Show solution rows ...
+		var picture := CenterContainer.new()  # ... have a 96 px space, like the icons,
 		picture.custom_minimum_size = Vector2(96, 96)  # ... the same size as an icon,
-		picture.add_child(LongDivision.new(PackedStringArray(["6", "2", "3"]), 42, Palette.INK, Palette.BLUE))  # ... showing a small 6 ÷ 2 = 3 with the vinculum.
+		if key == "solution":  # Show solution ...
+			picture.add_child(UiKit.label("×−", 56, Palette.BLUE))  # ... shows the times and take-away signs of the steps (D-039),
+		else:  # Vinculum ...
+			picture.add_child(LongDivision.new(PackedStringArray(["6", "2", "3"]), 42, Palette.INK, Palette.BLUE))  # ... shows a small 6 ÷ 2 = 3 with the vinculum.
 		row.add_child(picture)  # Add it.
 	else:  # Every other row ...
 		row.add_child(UiKit.icon(which, 96))  # ... shows its icon.
