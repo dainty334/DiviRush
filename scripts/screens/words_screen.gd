@@ -1,11 +1,14 @@
-# Words screen (D-036): the Words Level of Episode 1, 5 questions on the words of division
-# (quotient, dividend, divisor, shared equally, equal groups). There is no timer and there are no
-# points: the learner reads the question and taps one wide answer button. A wrong tap turns that
-# button red and the right one green, then the next question comes, as in the division-fact Levels.
-# At the end the screen shows how many were right; 4 of 5 passes with a tick. A pass gives no Stars
-# and is not counted in the Records or Trophies. Opened from the "Words" card on Level select.
+# Words screen (D-036, D-038): one Words Level of Episode 1, Division Words: 5 questions on the
+# words of division (quotient, dividend, divisor, shared equally, equal groups). There is no timer
+# and there are no points: the learner reads the question and taps one wide answer button. A wrong
+# tap turns that button red and the right one green, then the next question comes, as in the
+# division-fact Levels. At the end the screen shows how many were right; 4 of 5 passes with a tick.
+# A pass gives no Stars and is not counted in the Records, but it can earn the Words Trophies. The
+# play that passes the last of the three Words Levels asks "Are you ready to solve divisions?".
+# Opened from Words select.
 extends ScreenBase  # Shared background, margins and column.
 
+const WORDS_WORLD := 1  # The Words screens use Easy Facts' world and music, the first world the learner sees (D-038).
 const RIGHT_SECONDS := 1.0  # How long a right answer shows before the next question.
 const WRONG_SECONDS := 1.8  # A wrong answer shows longer, so the learner can read the right one.
 const BUTTON_SIZE := Vector2(900, 150)  # Wide answer buttons, so whole words fit (D-036).
@@ -19,13 +22,14 @@ var _buttons: Array[Button] = []  # The answer buttons showing now.
 var _waiting := false  # true while a result shows, so extra taps are ignored.
 var _play_box: VBoxContainer  # Everything shown while playing; hidden at the end.
 var _end_box: VBoxContainer  # The end of the play: how many were right, the tick, and the buttons.
+var _ready_card: Control = null  # The "Are you ready?" card, made only by the play that finishes the Words Episode.
 
 
 # Builds the screen and shows the first question. Called once by ScreenBase when the screen opens.
 func _build() -> void:
-	Audio.play_music("play_%d" % Game.episode)  # Episode 1's play music (D-020).
+	Audio.play_music("play_%d" % WORDS_WORLD)  # Easy Facts' play music (D-020).
 	_run = WordsRun.new(Game.difficulty)  # A new play of this Difficulty's 5 questions, shuffled.
-	add_header("Words", "Episode %d · %s" % [Game.episode, Difficulty.name_of(Game.difficulty)])  # Back button and title.
+	add_header("Words", "Episode %d · %s" % [Progress.shown_number(Progress.WORDS_EPISODE), Difficulty.name_of(Game.difficulty)])  # Back button and title, for example "Episode 1 · Easy".
 	_play_box = VBoxContainer.new()  # The playing part.
 	_play_box.size_flags_vertical = Control.SIZE_EXPAND_FILL  # It takes the rest of the screen.
 	_play_box.add_theme_constant_override("separation", 30)  # Space between its parts.
@@ -124,14 +128,15 @@ func _on_result_shown() -> void:
 		_show_question()  # ... show the next one.
 
 
-# Ends the play: keeps a pass (4 or 5 right) and shows how many were right with Play again and Levels.
+# Ends the play: keeps the result, and shows how many were right, any new Trophy, and Play again
+# and Words. The play that finishes the Words Episode also asks "Are you ready?" (D-038).
 func _finish() -> void:
-	var saved := Save.record_words(Game.difficulty, _run.correct_count)  # Keep a pass; nothing else is saved (D-036).
+	var saved := Save.record_words(Game.difficulty, _run.correct_count)  # Keep the best and give any Trophies (D-038).
 	var passed: bool = saved.passed  # Did the learner pass?
 	_play_box.visible = false  # Hide the questions.
 	_end_box.visible = true  # Show the end.
 	if passed:  # Passed ...
-		Audio.play_music("win", "play_%d" % Game.episode)  # ... the win jingle, then the play music again.
+		Audio.play_music("win", "play_%d" % WORDS_WORLD)  # ... the win jingle, then the play music again.
 	_end_box.add_child(UiKit.label("Words passed!" if passed else "Try again!", 110, Palette.YELLOW if passed else Palette.WHITE, 26))  # Big heading.
 	if passed:  # Passed ...
 		var tick := UiKit.icon(UiKit.Icon.TICK, 220)  # ... a big tick,
@@ -148,12 +153,55 @@ func _finish() -> void:
 	lines.add_child(UiKit.label(note, 44, Palette.BLUE))  # Show it.
 	card.add_child(lines)  # Put the lines on the card.
 	_end_box.add_child(card)  # Show the card.
+	var trophies: Array = saved.new_trophies  # Trophies this play earned, if any.
+	if not trophies.is_empty():  # At least one ...
+		var banner := make_trophy_banner(trophies)  # ... gets the gold banner,
+		_end_box.add_child(banner)  # ... under the count,
+		get_tree().create_timer(0.6).timeout.connect(show_trophy_banner.bind(banner))  # ... popping in a moment later.
 	var again := UiKit.button("Play again", Palette.YELLOW, Vector2(760, 140), 60)  # Replay the Words Level.
 	again.pressed.connect(_on_again)  # A new shuffle.
 	_end_box.add_child(again)  # Show it.
-	var levels := UiKit.button("Levels", Palette.WHITE, Vector2(760, 140), 60)  # Back to Level select.
-	levels.pressed.connect(go_back)  # Go there.
-	_end_box.add_child(levels)  # Show it.
+	var words := UiKit.button("Words", Palette.WHITE, Vector2(760, 140), 60)  # Back to Words select.
+	words.pressed.connect(go_back)  # Go there.
+	_end_box.add_child(words)  # Show it.
+	if saved.all_done:  # This play finished the Words Episode ...
+		get_tree().create_timer(1.6).timeout.connect(_show_ready_card)  # ... so ask "Are you ready?" after the cheer.
+
+
+# Shows the "Are you ready?" card (D-038): the learner knows all the division words, so the
+# adventure goes on to the facts. "I'm ready!" opens Episode 2, Easy Facts; "Not yet" closes the card.
+func _show_ready_card() -> void:
+	if not is_inside_tree() or _ready_card != null:  # The learner already left, or the card is up ...
+		return  # ... so nothing to do.
+	var note := UiKit.label("You know all the division words!\nAre you ready to solve divisions?", 52, Palette.BLUE)  # The question.
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # Wrap inside the card.
+	note.custom_minimum_size = Vector2(760, 0)  # As wide as the buttons.
+	var go := UiKit.button("I'm ready!", Palette.GREEN, Vector2(760, 150))  # The big happy choice.
+	go.pressed.connect(_on_ready)  # Go to the facts.
+	var later := UiKit.button("Not yet", Palette.WHITE, Vector2(760, 130), 56)  # Stay with the words.
+	later.pressed.connect(_hide_ready_card)  # Close the card.
+	_ready_card = make_card("Great job!", [note, go, later], 96)  # One card with the question and both choices.
+	add_child(_ready_card)  # Added last, so it draws on top of the screen.
+	_ready_card.visible = true  # Show it.
+	UiKit.pop_in(_ready_card.get_child(1).get_child(0))  # Bounce the white card in.
+	Audio.play_sfx("star", 1.2)  # A bright ring.
+
+
+# "I'm ready!": goes to Episode 2, Easy Facts, which this play has just opened.
+func _on_ready() -> void:
+	Game.episode = 1  # Easy Facts, saved as Episode 1 and shown as Episode 2 (D-038).
+	Game.go_to("difficulty_select")  # Its Easy, Medium and Hard.
+
+
+# "Not yet": closes the card and stays on the end of the play.
+func _hide_ready_card() -> void:
+	if _ready_card != null:  # The card is up ...
+		_ready_card.visible = false  # ... hide it.
+
+
+# Returns true while the "Are you ready?" card shows. Used by the tests and the screenshot tool.
+func is_ready_card_showing() -> bool:
+	return _ready_card != null and _ready_card.visible  # Made and showing.
 
 
 # Play again: a new play of the same Words Level, with the questions shuffled again.
@@ -166,11 +214,15 @@ func is_finished() -> bool:
 	return _end_box.visible  # The end part is showing.
 
 
-# Back leaves the Words Level and returns to Level select. A play left early saves nothing.
+# Back leaves the Words Level and returns to Words select. A play left early saves nothing.
+# Back while the "Are you ready?" card shows only closes the card.
 func go_back() -> void:
-	Game.go_to("level_select")  # Level select.
+	if is_ready_card_showing():  # The card is up ...
+		_hide_ready_card()  # ... close it first.
+		return  # Stay here.
+	Game.go_to("words_select")  # Words select.
 
 
-# This screen shows Episode 1's world, like its other Levels (D-020).
+# This screen shows Easy Facts' world, the first world the learner sees (D-020, D-038).
 func sky_look() -> int:
-	return SkyBackground.for_episode(Game.episode)  # The chosen Episode's look.
+	return SkyBackground.for_episode(WORDS_WORLD)  # Easy Facts' look.

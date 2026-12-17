@@ -154,6 +154,41 @@ func show_hint(text: String) -> void:
 	tween.tween_property(_hint, "modulate:a", 0.0, 0.4)  # Fade out.
 
 
+# Builds the gold "Trophy earned!" banner: a Trophy picture, the heading, and each new Trophy's name.
+# It starts hidden; call show_trophy_banner() to pop it in. Used by the Level end screen (D-023)
+# and the Words screen (D-038).
+func make_trophy_banner(trophies: Array) -> PanelContainer:
+	var banner := PanelContainer.new()  # The banner.
+	var style := UiKit.box(Palette.YELLOW, 48)  # Gold, round and outlined.
+	style.set_content_margin_all(18)  # Room inside.
+	style.content_margin_left = 30  # A bit more at the ends ...
+	style.content_margin_right = 36  # ... so it looks balanced.
+	banner.add_theme_stylebox_override("panel", style)  # Use this look.
+	banner.size_flags_horizontal = Control.SIZE_SHRINK_CENTER  # Centred, as wide as its words.
+	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Not a button.
+	banner.modulate.a = 0.0  # Hidden at first.
+	var row := HBoxContainer.new()  # Picture beside the words.
+	row.add_theme_constant_override("separation", 20)  # Space between them.
+	banner.add_child(row)  # Put it on the banner.
+	var picture := UiKit.trophy_picture(trophies[0], 110, true)  # The first new Trophy's own picture (D-031).
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # Centred up and down.
+	row.add_child(picture)  # Add it.
+	var words := VBoxContainer.new()  # Heading above the names.
+	words.add_theme_constant_override("separation", 0)  # Close together.
+	row.add_child(words)  # Add it.
+	words.add_child(UiKit.label("Trophy earned!", 48, Palette.INK))  # The heading.
+	for id: String in trophies:  # Each new Trophy ...
+		words.add_child(UiKit.label(Trophies.name_of(id), 38, Palette.BLUE))  # ... by name.
+	return banner  # Hand back the hidden banner.
+
+
+# Shows a Trophy banner made by make_trophy_banner(), with a pop and a bright Star sound.
+func show_trophy_banner(banner: Control) -> void:
+	banner.modulate.a = 1.0  # Make it visible.
+	UiKit.pop_in(banner)  # Bounce it in.
+	Audio.play_sfx("star", 1.5)  # A high, happy ring.
+
+
 # Makes a hidden card over the whole screen: a dark veil, and a white card with a title and the
 # given buttons (or other parts, such as a picture or a text box) under it. Used for the "Paused"
 # card (D-015), the "Leave DiviRush?" card (D-021), the Trophy card and the Nickname card (D-030),

@@ -10,7 +10,7 @@ const SCREENS := [  # Every screen in the game, in play order.
 	"start_screen", "welcome_screen", "main_menu", "profile_screen", "how_to_play", "settings_screen",  # Screen names (Welcome and Profile, D-030).
 	"episode_select", "difficulty_select", "level_select", "play_screen", "level_end",  # Screen names.
 	"trophies_screen",  # The Trophies screen, with its Records tab (D-023, D-030).
-	"words_screen",  # The Words Level of Episode 1 (D-036).
+	"words_select", "words_screen",  # The Division Words Episode: its Difficulty choice and its Words Level (D-036, D-038).
 ]  # End of the list.
 
 

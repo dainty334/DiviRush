@@ -20,7 +20,7 @@ func _build() -> void:
 		Audio.play_music("select")  # ... the selection music (D-020).
 	add_spacer(0.5)  # Space at the top.
 	column.add_child(UiKit.label("Level passed!" if passed else "Try again!", 110, Palette.YELLOW if passed else Palette.WHITE, 26))  # Big heading.
-	column.add_child(UiKit.label("Episode %d · %s · Level %d" % [Game.episode, Difficulty.name_of(Game.difficulty), Game.level], 42, Palette.WHITE, 10))  # Which Level.
+	column.add_child(UiKit.label("Episode %d · %s · Level %d" % [Progress.shown_number(Game.episode), Difficulty.name_of(Game.difficulty), Game.level], 42, Palette.WHITE, 10))  # Which Level, with the Episode numbered as shown on screen (D-038).
 	column.add_child(_build_stars())  # The three Stars.
 	_new_best = _build_new_best()  # The "New best!" tag (hidden for now).
 	column.add_child(_new_best)  # Add it.
@@ -111,38 +111,15 @@ func _animate_stars() -> void:
 		tween.tween_callback(_show_trophy_banner)  # ... the banner shows.
 
 
-# Builds the gold "Trophy earned!" banner: a Trophy picture, the heading, and each new Trophy's name.
-# It starts hidden; the Star animation shows it at the end (D-023).
+# Builds the gold "Trophy earned!" banner (made by ScreenBase, shared with the Words screen). It
+# starts hidden; the Star animation shows it at the end (D-023).
 func _build_trophy_banner(trophies: Array) -> PanelContainer:
-	var banner := PanelContainer.new()  # The banner.
-	var style := UiKit.box(Palette.YELLOW, 48)  # Gold, round and outlined.
-	style.set_content_margin_all(18)  # Room inside.
-	style.content_margin_left = 30  # A bit more at the ends ...
-	style.content_margin_right = 36  # ... so it looks balanced.
-	banner.add_theme_stylebox_override("panel", style)  # Use this look.
-	banner.size_flags_horizontal = Control.SIZE_SHRINK_CENTER  # Centred, as wide as its words.
-	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Not a button.
-	banner.modulate.a = 0.0  # Hidden at first.
-	var row := HBoxContainer.new()  # Picture beside the words.
-	row.add_theme_constant_override("separation", 20)  # Space between them.
-	banner.add_child(row)  # Put it on the banner.
-	var picture := UiKit.trophy_picture(trophies[0], 110, true)  # The first new Trophy's own picture (D-031).
-	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # Centred up and down.
-	row.add_child(picture)  # Add it.
-	var words := VBoxContainer.new()  # Heading above the names.
-	words.add_theme_constant_override("separation", 0)  # Close together.
-	row.add_child(words)  # Add it.
-	words.add_child(UiKit.label("Trophy earned!", 48, Palette.INK))  # The heading.
-	for id: String in trophies:  # Each new Trophy ...
-		words.add_child(UiKit.label(Trophies.name_of(id), 38, Palette.BLUE))  # ... by name.
-	return banner  # Hand back the hidden banner.
+	return make_trophy_banner(trophies)  # The shared banner.
 
 
 # Shows the Trophy banner with a pop and a bright Star sound.
 func _show_trophy_banner() -> void:
-	_trophy_banner.modulate.a = 1.0  # Make it visible.
-	UiKit.pop_in(_trophy_banner)  # Bounce it in.
-	Audio.play_sfx("star", 1.5)  # A high, happy ring.
+	show_trophy_banner(_trophy_banner)  # The shared way to show it.
 
 
 # Shows one fill frame of Star `index`. Called by the tween with values from 0 to 5.99.
