@@ -228,6 +228,9 @@ func _capture_words(save: Node, game: Node) -> void:
 		await _wait(1.3)  # ... each followed by the next.
 	await _wait(2.4)  # Let the end show, then the "Are you ready?" card pop in.
 	_save_picture("46_words_ready")  # The card with "I'm ready!" and "Not yet".
+	words._hide_ready_card()  # As if "Not yet" was tapped.
+	await _wait(0.5)  # Let it redraw.
+	_save_picture("47_words_next_episode")  # The end of Words Hard with "Next Episode".
 	game.episode = 1  # Easy Facts, saved as 1 and shown as Episode 2, for the next shots.
 	game.difficulty = 0  # Back to Easy for the next shots.
 	save._store = real_store  # The real save file again.
