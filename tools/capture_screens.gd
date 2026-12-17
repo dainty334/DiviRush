@@ -60,10 +60,10 @@ func _capture_all() -> void:
 	await _wait(0.7)  # Part way through his greeting, mouth moving.
 	_save_picture("32_main_menu_migo")  # Migo talking in his speech bubble.
 	await _shot("how_to_play", "03_how_to_play", 1.8)  # Lesson 1 with the Buddy (D-032).
-	current_scene._pager.show_page(3)  # As if the arrows reached lesson 4.
+	current_scene._pager.show_page(4)  # As if the arrows reached lesson 5, Earn Stars.
 	await _wait(1.0)  # Let the Buddy wave.
 	_save_picture("36_how_to_play_stars")  # The Stars lesson.
-	current_scene._pager.show_page(6)  # The "Try it!" page.
+	current_scene._pager.show_page(7)  # The "Try it!" page.
 	await _wait(0.8)  # Let it settle.
 	for bubble in current_scene._try_bubbles:  # Find the right bubble ...
 		if bubble.value == 4:  # ... 12 ÷ 3 = 4 ...
@@ -87,7 +87,10 @@ func _capture_all() -> void:
 	play._on_bubble_tapped(_bubble_with(play, false))  # Tap a wrong bubble.
 	await _wait(0.3)  # Let the shake play.
 	_save_picture("10_play_wrong")  # Wrong-answer feedback.
-	await _wait(1.6)  # Next item appears.
+	await _wait(1.6)  # The worked solution shows where the bubbles were (D-039).
+	_save_picture("48_play_solution")  # The notebook steps after a wrong tap, with "Next".
+	play.press_solution_next()  # As if "Next" was tapped.
+	await _wait(0.8)  # Next item appears.
 	play._time_left = 0.05  # Let the timer run out.
 	await _wait(0.4)  # Time-out feedback shows.
 	_save_picture("11_play_time_up")  # Time-out with the correct answer shown.
@@ -112,6 +115,10 @@ func _capture_division_sign(save: Node, game: Node) -> void:
 	game.difficulty = 0  # Easy chosen (0 = Difficulty.Kind.EASY).
 	game.level = 3  # Level 3, the same Level as picture 08.
 	await _shot("play_screen", "45_play_division_sign")  # "56 ÷ 8" with "= ?" under it.
+	var play: Node = current_scene  # The Play screen.
+	play._on_bubble_tapped(_bubble_with(play, false))  # Tap a wrong bubble.
+	await _wait(1.6)  # The worked solution shows (D-039).
+	_save_picture("49_play_solution_text")  # The steps as text lines, with the Vinculum switch off.
 	save.settings.vinculum = true  # Back to the vinculum.
 
 
