@@ -198,3 +198,42 @@ func test_words_select_locks_in_order() -> void:
 	assert_has(_texts(screen), "Words Easy")  # The three cards ...
 	assert_has(_texts(screen), "Words Hard")  # ... are there.
 	assert_false(Save.progress.is_words_open(Difficulty.Kind.MEDIUM))  # Medium is locked at the start.
+
+
+# The Words screen has a Pause button instead of Back; it hides the question and shows the
+# "Paused" card, and Resume brings the question back (D-040).
+func test_pause_and_resume() -> void:
+	var screen := _open(SCREEN)  # The Words screen.
+	var button: Button = screen.find_child("PauseButton", true, false)  # The Pause button.
+	assert_not_null(button, "The header has a Pause button")  # It is there.
+	button.pressed.emit()  # Tap it.
+	assert_true(screen.is_paused())  # Paused.
+	assert_false(screen._play_box.visible)  # The question is hidden.
+	assert_eq(screen._pause_card.button_texts(), ["Resume", "Restart", "Levels", "Settings"] as Array[String])  # The four choices.
+	screen._pause_card.press("Resume")  # Tap Resume.
+	assert_false(screen.is_paused())  # Playing again.
+	assert_true(screen._play_box.visible)  # The question is back.
+
+
+# A pause while a result shows holds the wait, so the next question does not come behind the card.
+func test_pause_holds_the_result_wait() -> void:
+	var screen := _open(SCREEN)  # The Words screen.
+	screen._on_answer(screen._buttons[0])  # Tap an answer; the wait starts.
+	screen.pause_level()  # Pause.
+	assert_true(screen._wait.paused)  # The wait is held.
+	screen.resume_level()  # Resume.
+	assert_false(screen._wait.paused)  # The wait goes on.
+
+
+# Android Back pauses while playing; at the end Back takes the Pause button's place.
+func test_back_pauses_and_end_hides_pause() -> void:
+	var screen := _open(SCREEN)  # The Words screen.
+	screen.back_pressed()  # Android Back.
+	assert_true(screen.is_paused())  # Paused, still on the Level.
+	screen.resume_level()  # Go on.
+	for i in range(5):  # All five questions ...
+		_answer(screen, true)  # ... answered right.
+	assert_false(screen._pause_button.visible)  # Nothing to pause at the end ...
+	assert_eq(screen._pause_button.get_parent().get_child(screen._pause_button.get_index() + 1).get_class(), "Button")  # ... so Back takes its place.
+	screen.pause_level()  # A pause now ...
+	assert_false(screen.is_paused())  # ... does nothing.

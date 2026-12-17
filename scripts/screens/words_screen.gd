@@ -23,13 +23,18 @@ var _waiting := false  # true while a result shows, so extra taps are ignored.
 var _play_box: VBoxContainer  # Everything shown while playing; hidden at the end.
 var _end_box: VBoxContainer  # The end of the play: how many were right, the tick, and the buttons.
 var _ready_card: Control = null  # The "Are you ready?" card, made only by the play that finishes the Words Episode.
+var _pause_button: Button  # The Pause button in the Back button's place (D-040); at the end Back takes its place again.
+var _pause_card: PauseMenu  # The "Paused" card: Resume, Restart, Levels and Settings (D-040).
+var _paused := false  # true while the "Paused" card shows.
+var _wait: Timer  # Waits while a result shows; it holds while paused.
 
 
 # Builds the screen and shows the first question. Called once by ScreenBase when the screen opens.
 func _build() -> void:
 	Audio.play_music("play_%d" % WORDS_WORLD)  # Easy Facts' play music (D-020).
 	_run = WordsRun.new(Game.difficulty)  # A new play of this Difficulty's 5 questions, shuffled.
-	add_header("Words", "Episode %d · %s" % [Progress.shown_number(Progress.WORDS_EPISODE), Difficulty.name_of(Game.difficulty)])  # Back button and title, for example "Episode 1 · Easy".
+	_pause_button = make_pause_button(pause_level)  # Pause, not Back, while playing (D-040).
+	add_header("Words", "Episode %d · %s" % [Progress.shown_number(Progress.WORDS_EPISODE), Difficulty.name_of(Game.difficulty)], _pause_button)  # Pause button and title, for example "Episode 1 · Easy".
 	_play_box = VBoxContainer.new()  # The playing part.
 	_play_box.size_flags_vertical = Control.SIZE_EXPAND_FILL  # It takes the rest of the screen.
 	_play_box.add_theme_constant_override("separation", 0)  # The spacers below set the gaps instead.
@@ -52,6 +57,11 @@ func _build() -> void:
 	_end_box.alignment = BoxContainer.ALIGNMENT_CENTER  # Centred up and down.
 	_end_box.visible = false  # Hidden until the end.
 	column.add_child(_end_box)  # Under the header too.
+	_wait = Timer.new()  # The wait while a result shows.
+	_wait.one_shot = true  # Runs once each time.
+	_wait.timeout.connect(_on_result_shown)  # Then move on.
+	add_child(_wait)  # Freed with the screen.
+	_build_pause_card()  # The hidden "Paused" card, on top of everything (D-040).
 	_show_question()  # Start with the first question.
 
 
@@ -122,8 +132,7 @@ func _on_answer(button: Button) -> void:
 		UiKit.shake(button)  # ... and shakes,
 		Audio.play_sfx("wrong")  # ... with the buzz sound,
 		Game.vibrate()  # ... and a phone buzz if switched on.
-	var wait := get_tree().create_timer(RIGHT_SECONDS if result.correct else WRONG_SECONDS)  # Let the learner see it.
-	wait.timeout.connect(_on_result_shown)  # Then move on.
+	_wait.start(RIGHT_SECONDS if result.correct else WRONG_SECONDS)  # Let the learner see it, then move on.
 
 
 # Gives a switched-off button one colour, so it keeps that colour instead of the grey "locked" look.
@@ -136,6 +145,7 @@ func _colour(button: Button, colour: Color) -> void:
 func _on_result_shown() -> void:
 	if not is_inside_tree():  # The learner already left with Back ...
 		return  # ... so nothing to do.
+	_wait.stop()  # The wait is over (the tests may call this early).
 	if _run.is_finished():  # That was the last question ...
 		_finish()  # ... so end the play.
 	else:  # More questions ...
@@ -149,6 +159,10 @@ func _finish() -> void:
 	var passed: bool = saved.passed  # Did the learner pass?
 	_play_box.visible = false  # Hide the questions.
 	_end_box.visible = true  # Show the end.
+	_pause_button.visible = false  # Nothing left to pause ...
+	var back := make_back_button()  # ... so Back takes its place, to Words select,
+	_pause_button.add_sibling(back)  # ... in the same corner,
+	UiKit.pop_in(back)  # ... popping in.
 	if passed:  # Passed ...
 		Audio.play_music("win", "play_%d" % WORDS_WORLD)  # ... the win jingle, then the play music again.
 	_end_box.add_child(UiKit.label("Words passed!" if passed else "Try again!", 110, Palette.YELLOW if passed else Palette.WHITE, 26))  # Big heading.
@@ -255,6 +269,68 @@ func _on_again() -> void:
 # Returns true once the end of the play is showing. Used by the tests.
 func is_finished() -> bool:
 	return _end_box.visible  # The end part is showing.
+
+
+# Builds the "Paused" card (PauseMenu): Resume, Restart, Levels and Settings with icons (D-040).
+func _build_pause_card() -> void:
+	_pause_card = PauseMenu.new()  # The hidden card.
+	_pause_card.resume_pressed.connect(resume_level)  # Back to the question.
+	_pause_card.restart_pressed.connect(_on_again)  # The same Words Level again, newly shuffled.
+	_pause_card.levels_pressed.connect(go_back)  # Back to Words select.
+	_pause_card.settings_changed.connect(_on_settings_changed)  # A switch changed on the card.
+	add_child(_pause_card)  # Added last, so it draws on top of the screen.
+
+
+# Pauses the Words Level: holds the result wait, hides the question and shows the "Paused" card.
+# Runs when the Pause button or Android Back is tapped, or when the app leaves the screen.
+func pause_level() -> void:
+	if _paused or is_finished():  # Already paused, or the play is over ...
+		return  # ... nothing to do.
+	_paused = true  # Paused.
+	_wait.paused = true  # Hold the wait while a result shows.
+	_play_box.visible = false  # Hide the question and answers.
+	_pause_card.open()  # Show the card.
+
+
+# Goes on with the Words Level from where it stopped. Runs when "Resume" is tapped.
+func resume_level() -> void:
+	if not _paused:  # Not paused ...
+		return  # ... nothing to do.
+	_paused = false  # Playing again.
+	_wait.paused = false  # The wait goes on.
+	_play_box.visible = true  # Show the question again.
+	_pause_card.close()  # Hide the card.
+
+
+# Returns true while the Words Level is paused. Used by the tests.
+func is_paused() -> bool:
+	return _paused  # The pause flag.
+
+
+# Runs when a switch is changed on the Paused card: a new Vinculum choice redraws the division (D-037).
+func _on_settings_changed(key: String, _on: bool) -> void:
+	if key == "vinculum" and not _run.is_finished():  # The division look changed, and a question is still showing ...
+		_example.set_text(_run.current().example)  # ... so draw it again the new way.
+
+
+# Runs when Godot or Android sends the screen a notice. Leaving the app pauses the Words Level.
+# ScreenBase's own _notification still runs too, so the Android Back button keeps working.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:  # The app left the screen ...
+		pause_level()  # ... so pause.
+
+
+# Android Back (or Escape): closes the "Are you ready?" card, works the "Paused" card, pauses while
+# playing (D-040), and goes to Words select once the play is over.
+func back_pressed() -> void:
+	if is_ready_card_showing():  # The ready card is up ...
+		_hide_ready_card()  # ... close it.
+	elif _paused:  # The "Paused" card shows ...
+		_pause_card.back()  # ... let the card handle it.
+	elif not is_finished():  # Still playing ...
+		pause_level()  # ... pause.
+	else:  # The play is over ...
+		go_back()  # ... back to Words select.
 
 
 # Back leaves the Words Level and returns to Words select. A play left early saves nothing.
