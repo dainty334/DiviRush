@@ -10,25 +10,58 @@ const MAX_STARS := EPISODE_COUNT * 3 * LEVEL_COUNT * 3  # 4 Episodes x 3 Difficu
 const LEVEL_TOTAL := EPISODE_COUNT * 3 * LEVEL_COUNT  # 4 Episodes x 3 Difficulties x 5 Levels = 60 Levels (D-022).
 
 var bests: Dictionary = {}  # Level key -> { stars, score, time }.
-var words_passed: Dictionary = {}  # Difficulty key ("easy", "medium", "hard") -> true once its Words Level is passed (D-036).
-const WORDS_EPISODE := 1  # Only Episode 1 has a Words Level (D-036).
+var words_best: Dictionary = {}  # Difficulty key ("easy", "medium", "hard") -> the most right answers in its Words Level (D-038).
+const WORDS_EPISODE := 0  # The Division Words Episode's number inside the game. It is shown as Episode 1 (D-038).
 
 
-# Returns true when a Words Level can be played: only in Episode 1, and only when its Difficulty is open.
-# It opens together with Level 1 and never blocks it (D-036).
-func is_words_open(episode: int, difficulty: int) -> bool:
-	return episode == WORDS_EPISODE and is_difficulty_open(episode, difficulty)  # Episode 1 and an open Difficulty.
+# Returns the Episode number shown on screen. The Division Words Episode comes first, so the fact
+# Episodes, saved as 1 to 4 since before it existed, are shown as Episodes 2 to 5 (D-038).
+static func shown_number(episode: int) -> int:
+	return episode + 1  # Words (0) shows as 1; Easy Facts (1) shows as 2, and so on.
+
+
+# Returns true when a Words Level can be played: Easy at the start, Medium after Words Easy is
+# passed, and Hard after Words Medium is passed (D-038).
+func is_words_open(difficulty: int) -> bool:
+	match difficulty:  # Each Difficulty has its own rule.
+		Difficulty.Kind.EASY:  # Easy ...
+			return true  # ... is open from the first play.
+		Difficulty.Kind.MEDIUM:  # Medium ...
+			return is_words_passed(Difficulty.Kind.EASY)  # ... after Words Easy.
+		Difficulty.Kind.HARD:  # Hard ...
+			return is_words_passed(Difficulty.Kind.MEDIUM)  # ... after Words Medium.
+	return false  # Any other value is not a Difficulty.
+
+
+# Returns the most right answers in one Difficulty's Words Level (0 if never played).
+func words_best_of(difficulty: int) -> int:
+	return int(words_best.get(Difficulty.key_of(difficulty), 0))  # 0 until played.
 
 
 # Returns true once a Difficulty's Words Level has been passed (4 of 5 right).
 func is_words_passed(difficulty: int) -> bool:
-	return words_passed.get(Difficulty.key_of(difficulty), false)  # false until passed.
+	return words_best_of(difficulty) >= WordsQuestions.PASS_MARK  # 4 or 5 right.
 
 
-# Keeps a Words Level as passed. It gives no Stars and opens nothing, so the Star and Level counts
-# stay the same (D-036). Called when a Words play ends with 4 or 5 right.
-func mark_words_passed(difficulty: int) -> void:
-	words_passed[Difficulty.key_of(difficulty)] = true  # Passed, and kept passed.
+# Returns how many of the three Words Levels have been passed (0 to 3), for the Episode card.
+func words_passed_count() -> int:
+	var count := 0  # Passes so far.
+	for difficulty: int in Difficulty.Kind.values():  # Easy, Medium and Hard ...
+		if is_words_passed(difficulty):  # ... passed?
+			count += 1  # Count it.
+	return count  # Hand back the count.
+
+
+# Returns true once all three Words Levels are passed, which opens Easy Facts (D-038).
+func all_words_passed() -> bool:
+	return words_passed_count() == Difficulty.Kind.size()  # Easy, Medium and Hard all passed.
+
+
+# Keeps a Words play's right answers when they beat the best. It gives no Stars, so the Star and
+# Level counts stay the same (D-038). Called at the end of every Words play.
+func record_words(difficulty: int, correct: int) -> void:
+	if correct > words_best_of(difficulty):  # A new best ...
+		words_best[Difficulty.key_of(difficulty)] = correct  # ... is kept.
 
 
 # Returns the save key for one Level, for example "e1_easy_l3".
@@ -90,12 +123,22 @@ func is_difficulty_open(episode: int, difficulty: int) -> bool:
 		return false  # ... is never open.
 	match difficulty:  # Each Difficulty has its own rule.
 		Difficulty.Kind.EASY:  # Easy opens ...
-			return episode == 1 or is_passed(episode - 1, Difficulty.Kind.EASY, LEVEL_COUNT)  # ... at the start, or after the last Episode's Easy Level 5.
+			if episode == 1:  # ... in Easy Facts, after all three Words Levels (D-038),
+				return all_words_passed() or _has_played(1)  # ... or when an older save already played it, so no Level is lost.
+			return is_passed(episode - 1, Difficulty.Kind.EASY, LEVEL_COUNT)  # ... and in later Episodes, after the last Episode's Easy Level 5.
 		Difficulty.Kind.MEDIUM:  # Medium opens ...
 			return is_passed(episode, Difficulty.Kind.EASY, LEVEL_COUNT)  # ... after this Episode's Easy Level 5.
 		Difficulty.Kind.HARD:  # Hard opens ...
 			return is_passed(episode, Difficulty.Kind.MEDIUM, LEVEL_COUNT)  # ... after this Episode's Medium Level 5.
 	return false  # Any other value is not a Difficulty.
+
+
+# Returns true when any Level of an Episode has a saved best, that is it was played before.
+func _has_played(episode: int) -> bool:
+	for key: String in bests:  # Each saved Level ...
+		if key.begins_with("e%d_" % episode):  # ... of this Episode ...
+			return true  # ... means it was played.
+	return false  # None played.
 
 
 # Returns true when a Level can be played (D-008).

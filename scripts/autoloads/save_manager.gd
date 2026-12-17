@@ -35,16 +35,20 @@ func record_result(episode: int, difficulty: int, level: int, stars: int, score:
 	return flags  # Tell the Level end screen what is new.
 
 
-# Saves one finished Words play (D-036). 4 or 5 right keeps the Words Level as passed. It gives no
-# Stars, no points and nothing for the Records or Trophies, so only the pass is kept.
-# Returns { passed, first_pass } for the end of the Words screen. Called by the Words screen.
+# Saves one finished Words play (D-038): its most right answers, and any Words Trophies it earns.
+# 4 or 5 right passes. It gives no Stars, no points and nothing for the Records.
+# Returns { passed, first_pass, all_done, new_trophies }; all_done is true only on the play that
+# passes the last of the three Words Levels, so the Words screen can ask "Are you ready?".
+# Called by the Words screen at the end of a play.
 func record_words(difficulty: int, correct: int) -> Dictionary:
 	var passed := correct >= WordsQuestions.PASS_MARK  # 4 of 5 right passes.
 	var first_pass := passed and not progress.is_words_passed(difficulty)  # Passed for the first time?
-	if passed:  # Passed ...
-		progress.mark_words_passed(difficulty)  # ... keep it,
-		save_now()  # ... and write it to the device.
-	return {"passed": passed, "first_pass": first_pass}  # Tell the screen.
+	var done_before := progress.all_words_passed()  # Were all three passed before this play?
+	progress.record_words(difficulty, correct)  # Keep a new best.
+	var new_trophies := Trophies.award(progress, records)  # Give any Trophies now earned (Word Starter, Word Expert, Perfect Words).
+	save_now()  # Write it to the device.
+	var all_done := progress.all_words_passed() and not done_before  # This play finished the Words Episode.
+	return {"passed": passed, "first_pass": first_pass, "all_done": all_done, "new_trophies": new_trophies}  # Tell the screen.
 
 
 # Turns a Settings switch on or off and saves it. Called by the Settings screen.
