@@ -2,6 +2,7 @@
 # top bar, progress dots, timer bar, streak badge, item card and answer bubbles.
 # The rules live in LevelRun; this screen only shows them and moves between three states.
 # When the app leaves the screen, the Level pauses with its time kept, under a "Paused" card (D-015).
+# The top-left button is a Pause button, not Back: it opens the same card (D-040).
 # After a wrong tap or a time-out, the worked solution shows where the bubbles were until "Next" (D-039).
 extends ScreenBase  # Shared background, margins and column.
 
@@ -35,7 +36,9 @@ var _card: PanelContainer  # The white item card.
 var _bubble_area: Control  # Where the bubbles sit.
 var _wait: Timer  # Waits while feedback shows.
 var _paused := false  # true while the app has left the screen and the "Paused" card shows (D-015).
-var _pause_card: Control  # The "Paused" card that covers the screen while paused.
+var _pause_card: PauseMenu  # The "Paused" card that covers the screen while paused (D-015, D-040).
+var _card_text := ""  # The text on the item card now, so it can be drawn again if the Vinculum switch changes while paused (D-040).
+var _card_colour := Palette.BLUE  # The colour of the answer part on the item card now.
 var _missed := false  # true when the item just answered was wrong or timed out, so its solution may show (D-039).
 var _solution: Control = null  # The worked-solution card while it shows, else null (D-039).
 
@@ -63,11 +66,11 @@ func _build() -> void:
 	_show_item()  # Start with the first item.
 
 
-# Builds the top bar: back button, Episode / Difficulty / Level labels, and the score.
+# Builds the top bar: Pause button, Episode / Difficulty / Level labels, and the score.
 func _build_top_bar() -> void:
 	var bar := HBoxContainer.new()  # Three parts side by side.
 	bar.add_theme_constant_override("separation", 24)  # Space between parts.
-	bar.add_child(make_back_button())  # Back arrow (leaves the Level).
+	bar.add_child(make_pause_button(pause_level))  # Pause button in the Back button's place: it pauses instead of leaving (D-040).
 	var middle := PanelContainer.new()  # White pill with the labels.
 	middle.add_theme_stylebox_override("panel", UiKit.box(Palette.WHITE, 60))  # Rounded, outlined.
 	middle.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # Take the free width.
@@ -164,6 +167,8 @@ func _show_item() -> void:
 # Splits "56 ÷ 8 = ?" into the big part "56 ÷ 8" and the small part "= ?", and colours the small part.
 # With the vinculum switched on, the whole division is one drawing and the answer sits on top.
 func _set_card_text(text: String, answer_colour: Color) -> void:
+	_card_text = text  # Remember the text ...
+	_card_colour = answer_colour  # ... and its colour, to draw them again after a Settings change.
 	_answer_label.visible = not _question_label.shows_long()  # The small line is only for the ÷ look.
 	if _question_label.shows_long():  # Vinculum look (D-037) ...
 		_question_label.top_colour = answer_colour  # ... the quotient on top takes the answer colour,
@@ -395,18 +400,36 @@ func _finish() -> void:
 	Game.go_to("level_end")  # Show the result.
 
 
-# Builds the "Paused" card: a dark veil over the whole screen with a white card, the word
-# "Paused" and three buttons: Resume, Restart and Levels, styled like the Level end buttons.
-# It starts hidden and blocks taps on the item while it shows (D-015).
+# Builds the "Paused" card (PauseMenu): Resume, Restart, Levels and Settings with icons (D-015, D-040).
+# It starts hidden and blocks taps on the item while it shows.
 func _build_pause_card() -> void:
-	var resume := UiKit.button("Resume", Palette.GREEN, Vector2(600, 150))  # Big green button.
-	resume.pressed.connect(resume_level)  # Back to the item, with the time it had left.
-	var restart := UiKit.button("Restart", Palette.YELLOW, Vector2(600, 140), 60)  # Yellow, like "Play again".
-	restart.pressed.connect(restart_level)  # Start this Level again from item 1.
-	var levels := UiKit.button("Levels", Palette.WHITE, Vector2(600, 140), 60)  # White, like on the Level end screen.
-	levels.pressed.connect(leave_level)  # Back to Level select.
-	_pause_card = make_card("Paused", [resume, restart, levels])  # The same card look as the Exit card; it stops taps on the bubbles.
+	_pause_card = PauseMenu.new()  # The hidden card.
+	_pause_card.resume_pressed.connect(resume_level)  # Back to the item, with the time it had left.
+	_pause_card.restart_pressed.connect(restart_level)  # Start this Level again from item 1.
+	_pause_card.levels_pressed.connect(leave_level)  # Back to Level select.
+	_pause_card.settings_changed.connect(_on_settings_changed)  # A switch changed on the card.
 	add_child(_pause_card)  # Added last, so it draws on top of the screen.
+
+
+# Runs when a switch is changed on the Paused card. A new Vinculum choice redraws the item card,
+# so the item shows the new way when the Level goes on (D-037, D-040).
+func _on_settings_changed(key: String, _on: bool) -> void:
+	if key != "vinculum":  # Only the division look changes what this screen shows ...
+		return  # ... so nothing to redraw.
+	_set_card_text(_card_text, _card_colour)  # Draw the same item text the new way.
+	if _solution != null:  # The worked solution shows too (D-039) ...
+		_solution.queue_free()  # ... so remove it,
+		_solution = null  # ... forget it,
+		_show_solution()  # ... and show it again the new way.
+
+
+# Android Back (or Escape) pauses the Level instead of leaving it (D-040). On the Paused card it
+# closes the Settings part, or resumes.
+func back_pressed() -> void:
+	if _paused:  # The card shows ...
+		_pause_card.back()  # ... so let the card handle it.
+	else:  # Playing ...
+		pause_level()  # ... so pause.
 
 
 # Runs when Godot or Android sends the screen a notice. Leaving the app pauses the Level (D-015).
@@ -417,7 +440,8 @@ func _notification(what: int) -> void:
 
 
 # Pauses the Level: stops the timer and the feedback wait, hides the item and bubbles, and shows
-# the "Paused" card. Runs when the app leaves the screen. Does nothing after the Level ends.
+# the "Paused" card. Runs when the Pause button or Android Back is tapped, or when the app leaves
+# the screen. Does nothing after the Level ends.
 func pause_level() -> void:
 	if _paused or _state == State.FINISHED or _pause_card == null:  # Already paused, over, or not built yet ...
 		return  # ... nothing to do.
@@ -425,7 +449,7 @@ func pause_level() -> void:
 	_wait.paused = true  # Hold the feedback wait between items, too.
 	_card.visible = false  # Hide the item, so leaving the app gives no extra thinking time.
 	_bubble_area.visible = false  # Hide the bubbles as well.
-	_pause_card.visible = true  # Show the "Paused" card.
+	_pause_card.open()  # Show the "Paused" card.
 
 
 # Goes on with the Level: hides the card, shows the item and bubbles again, and lets the timer run
@@ -437,7 +461,7 @@ func resume_level() -> void:
 	_wait.paused = false  # The feedback wait goes on.
 	_card.visible = true  # Show the item.
 	_bubble_area.visible = true  # Show the bubbles.
-	_pause_card.visible = false  # Hide the card.
+	_pause_card.close()  # Hide the card.
 
 
 # Starts this Level again from item 1 with a new shuffle. Nothing from the stopped play is saved,
@@ -463,7 +487,7 @@ func is_paused() -> bool:
 	return _paused  # The pause flag.
 
 
-# Back leaves the Level without saving this play, and returns to Level select.
+# Leaves the Level without saving this play, and returns to Level select. Runs from "Levels" on the Paused card.
 func go_back() -> void:
 	_stop_play()  # Stop the timer and cancel a feedback pause, so no next item starts while the screen fades out.
 	Game.go_to("level_select")  # Level select.

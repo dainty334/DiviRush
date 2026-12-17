@@ -71,17 +71,53 @@ func test_finished_level_does_not_pause() -> void:
 	assert_false(screen.is_paused())  # Nothing to pause.
 
 
-# Returns the text of every button on the "Paused" card, top to bottom.
-func _card_buttons() -> Array[String]:
-	var names: Array[String] = []  # The list to fill.
-	for node in screen._pause_card.find_children("*", "Button", true, false):  # Every button inside the card ...
-		names.append((node as Button).text)  # ... adds its words.
-	return names  # Hand back the list.
+# The "Paused" card offers Resume, Restart, Levels and Settings, in that order (D-015, D-040).
+func test_pause_card_has_four_choices() -> void:
+	assert_eq(screen._pause_card.button_texts(), ["Resume", "Restart", "Levels", "Settings"] as Array[String])  # The four choices.
 
 
-# The "Paused" card offers Resume, Restart and Levels, in that order (D-015 amendment).
-func test_pause_card_has_three_choices() -> void:
-	assert_eq(_card_buttons(), ["Resume", "Restart", "Levels"] as Array[String])  # The three choices.
+# The top-left button is Pause, not Back: tapping it pauses the Level and keeps the time (D-040).
+func test_pause_button_pauses() -> void:
+	var button: Button = screen.find_child("PauseButton", true, false)  # The Pause button.
+	assert_not_null(button, "The top bar has a Pause button")  # It is there.
+	screen._time_left = 8.0  # 8 seconds left.
+	button.pressed.emit()  # Tap it.
+	assert_true(screen.is_paused())  # The Level is paused.
+	assert_true(screen._pause_card.visible)  # The card shows.
+	screen._process(3.0)  # 3 seconds pass.
+	assert_almost_eq(screen._time_left, 8.0, 0.001)  # Still 8 seconds.
+
+
+# Android Back pauses instead of leaving; Back again on the card resumes (D-040).
+func test_android_back_pauses_then_resumes() -> void:
+	screen.back_pressed()  # Android Back.
+	assert_true(screen.is_paused())  # Paused, still on the Level.
+	screen.back_pressed()  # Android Back again.
+	assert_false(screen.is_paused())  # Playing again.
+
+
+# Settings turns the card into the switches; Back returns to the four buttons, still paused.
+func test_settings_on_the_card() -> void:
+	screen.pause_level()  # Pause.
+	screen._pause_card.press("Settings")  # Tap Settings.
+	assert_true(screen._pause_card.is_settings_showing())  # The switches show.
+	screen.back_pressed()  # Android Back.
+	assert_false(screen._pause_card.is_settings_showing())  # The four buttons again.
+	assert_true(screen.is_paused())  # Still paused.
+
+
+# Turning the Vinculum off on the card redraws the item as "56 ÷ 8" straight away (D-037, D-040).
+func test_vinculum_switch_on_the_card_redraws_the_item() -> void:
+	var real: bool = Save.settings.vinculum  # The player's own choice.
+	Save.settings["vinculum"] = true  # Start with the vinculum.
+	screen._set_card_text(screen._item.question_text(), Palette.BLUE)  # Draw the item that way.
+	screen.pause_level()  # Pause.
+	screen._pause_card.press("Settings")  # Open the switches.
+	var toggle: Button = screen._pause_card.switches().toggle_for("vinculum")  # The Vinculum switch.
+	toggle.button_pressed = false  # Tap it off.
+	assert_false(screen._question_label.shows_long())  # The item now uses the ÷ look.
+	assert_true(screen._answer_label.visible)  # With "= ?" under it.
+	Save.set_setting("vinculum", real)  # Put the player's choice back.
 
 
 # Restart and Levels stop this play at once, so no timer or feedback wait runs while the screen changes.
