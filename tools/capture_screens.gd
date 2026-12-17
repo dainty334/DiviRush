@@ -71,7 +71,8 @@ func _capture_all() -> void:
 	await _wait(0.6)  # Let it sparkle.
 	_save_picture("37_how_to_play_try_it")  # The practice item answered right.
 	await _shot("settings_screen", "04_settings")  # Settings.
-	await _shot("episode_select", "05_episode_select")  # Episodes 2-4 locked.
+	await _capture_words(save, game)  # Episode 1, Division Words, played first, as a new learner would (D-038).
+	await _shot("episode_select", "05_episode_select")  # Division Words passed, Easy Facts open, Episodes 3-5 locked.
 	game.episode = 1  # Episode 1 chosen.
 	await _shot("difficulty_select", "06_difficulty_select")  # Medium and Hard locked.
 	game.difficulty = 0  # Easy chosen (0 = Difficulty.Kind.EASY).
@@ -93,7 +94,6 @@ func _capture_all() -> void:
 	save.progress.record(1, 0, 3, 2, 214, 58.4)  # Level 3's result, as the Play screen would save it.
 	game.last_result = {"correct": 9, "total": 10, "stars": 2, "score": 214, "time": 58.4, "passed": true, "new_best": true, "new_trophies": ["on_a_roll"]}  # A passed play that earned "On a Roll".
 	await _shot("level_end", "12_level_end", 3.2)  # Stars filled, "New best!" and the Trophy banner.
-	await _capture_words(save, game)  # The Words Level of Episode 1 (D-036).
 	await _capture_medium_and_hard(save, game)  # Medium and Hard screens with 4 bubbles.
 	await _capture_episode_two(save, game)  # Episode 2 screens.
 	await _capture_episode_three(save, game)  # Episode 3 screens.
@@ -197,15 +197,17 @@ func _capture_medium_and_hard(save: Node, game: Node) -> void:
 	await _shot("play_screen", "17_play_hard")  # 4 bubbles with look-alike wrong answers, 7 s timer.
 
 
-# Saves the Words Level screens (D-036): an Easy question, a wrong tap with the right answer shown,
-# the end of a passed play, Level select with the ticked Words card, and a Hard question.
+# Saves the Division Words Episode screens (D-036, D-038): Words select with Medium and Hard locked,
+# an Easy question, a wrong tap with the right answer shown, the end of a passed play with its Trophy,
+# a Hard question, and the "Are you ready?" card after the last Words Level is passed.
 # A passed Words play saves at once, so saves go to a scratch file here and the real save is never written.
 func _capture_words(save: Node, game: Node) -> void:
 	var real_store: RefCounted = save._store  # The real save file, put back at the end.
 	var scratch := "user://capture_words.cfg"  # A scratch save file for this part only.
 	save._store = load("res://scripts/rules/save_store.gd").new(scratch)  # Saves go to the scratch file.
-	game.episode = 1  # Episode 1.
+	game.episode = 0  # The Division Words Episode, saved as 0 and shown as Episode 1 (D-038).
 	game.difficulty = 0  # Easy (0 = Difficulty.Kind.EASY).
+	await _shot("words_select", "42_words_select")  # Words Easy open; Medium and Hard locked.
 	await _shot("words_screen", "39_words_easy")  # The first Easy question with 3 answer buttons.
 	var words: Node = current_scene  # The Words screen.
 	words._on_answer(_choice_with(words, false))  # Tap a wrong answer.
@@ -215,11 +217,18 @@ func _capture_words(save: Node, game: Node) -> void:
 	for i in range(4):  # The other four questions ...
 		words._on_answer(_choice_with(words, true))  # ... answered right,
 		await _wait(1.3)  # ... each followed by the next.
-	await _wait(0.8)  # Let the tick pop in.
-	_save_picture("41_words_end")  # "Words passed!" with 4 of 5 right.
-	await _shot("level_select", "42_level_select_words_passed")  # The Words card with its tick.
+	await _wait(1.4)  # Let the tick and the Trophy banner pop in.
+	_save_picture("41_words_end")  # "Words passed!" with 4 of 5 right and the Word Starter Trophy.
+	save.record_words(1, 5)  # Words Medium passed with 5 of 5 (1 = MEDIUM), which opens Words Hard.
 	game.difficulty = 2  # Hard (2 = Difficulty.Kind.HARD).
 	await _shot("words_screen", "43_words_hard")  # A Hard question with 4 number answers.
+	words = current_scene  # The Hard Words screen.
+	for i in range(5):  # All five Hard questions ...
+		words._on_answer(_choice_with(words, true))  # ... answered right,
+		await _wait(1.3)  # ... each followed by the next.
+	await _wait(2.4)  # Let the end show, then the "Are you ready?" card pop in.
+	_save_picture("46_words_ready")  # The card with "I'm ready!" and "Not yet".
+	game.episode = 1  # Easy Facts, saved as 1 and shown as Episode 2, for the next shots.
 	game.difficulty = 0  # Back to Easy for the next shots.
 	save._store = real_store  # The real save file again.
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(scratch))  # Remove the scratch file.
