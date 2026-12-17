@@ -1,4 +1,5 @@
 # Level select: the 5 Levels of the chosen Difficulty, each with its best Stars, locked until opened (D-008).
+# In Episode 1 a green "Words" card comes first, for the Words Level (D-036).
 extends ScreenBase  # Shared background, margins and column.
 
 
@@ -14,6 +15,10 @@ func _build() -> void:
 	grid.add_theme_constant_override("v_separation", 40)  # Space down.
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER  # Centred.
 	column.add_child(grid)  # Show the grid.
+	if Game.episode == Progress.WORDS_EPISODE:  # Episode 1 has a Words Level before Level 1 (D-036) ...
+		var words := _words_card()  # ... as the first card,
+		grid.add_child(words)  # ... in the grid,
+		UiKit.pop_in(words)  # ... bouncing in first.
 	for number in range(1, Progress.LEVEL_COUNT + 1):  # Levels 1 to 5 ...
 		var card := _level_card(number, data.levels[number - 1])  # ... each a card,
 		grid.add_child(card)  # ... in the grid,
@@ -44,6 +49,32 @@ func _level_card(number: int, level: LevelData) -> Button:
 	card.add_child(stack)  # Put everything on the card.
 	card.pressed.connect(_on_level.bind(number, card))  # What a tap does.
 	return card  # Hand it back.
+
+
+# Makes the "Words" card of Episode 1 (D-036): the word "Words", "5 questions", and a tick once passed.
+# It is open whenever its Difficulty is open, so it never blocks Level 1, and it shows no Stars.
+func _words_card() -> Button:
+	var passed := Save.progress.is_words_passed(Game.difficulty)  # Passed before?
+	var card := UiKit.card_button(Palette.GREEN, Vector2(280, 330), 70)  # Green, so it stands apart from the yellow Level cards.
+	var stack := VBoxContainer.new()  # Name, note and tick stacked.
+	stack.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)  # Fill the card.
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER  # Centred up and down.
+	stack.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Taps go to the card.
+	stack.add_theme_constant_override("separation", 6)  # Small gaps.
+	stack.add_child(UiKit.label("Words", 66, Palette.INK))  # The card's name.
+	stack.add_child(UiKit.label("5 questions", 34, Palette.INK))  # How long it is.
+	var mark := UiKit.icon(UiKit.Icon.TICK, 80)  # A tick ...
+	mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER  # ... centred,
+	mark.modulate.a = 1.0 if passed else 0.0  # ... seen only once passed, but keeping its space so the card does not change size.
+	stack.add_child(mark)  # Add it.
+	card.add_child(stack)  # Put everything on the card.
+	card.pressed.connect(_on_words)  # What a tap does.
+	return card  # Hand it back.
+
+
+# Runs when the Words card is tapped: opens the Words Level of the chosen Difficulty.
+func _on_words() -> void:
+	Game.go_to("words_screen")  # The Words screen.
 
 
 # Returns a short label for a Level's facts: the Level's own label if the item bank gives one
