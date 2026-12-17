@@ -135,7 +135,7 @@ func _build_card() -> void:
 	var lines := VBoxContainer.new()  # Question above answer.
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER  # Centred up and down.
 	lines.add_theme_constant_override("separation", -10)  # Lines close together.
-	_question_label = MathText.new(170, Palette.INK)  # Big "56 ÷ 8"; a ☐ is drawn as a thick box.
+	_question_label = MathText.new(170, Palette.INK, true)  # Big "56 ÷ 8", or the vinculum when it is switched on (D-037); a ☐ is drawn as a thick box.
 	lines.add_child(_question_label)  # Add it.
 	_answer_label = UiKit.label("", 64, Palette.BLUE)  # Small "= ?".
 	lines.add_child(_answer_label)  # Add it.
@@ -159,7 +159,13 @@ func _show_item() -> void:
 
 
 # Splits "56 ÷ 8 = ?" into the big part "56 ÷ 8" and the small part "= ?", and colours the small part.
+# With the vinculum switched on, the whole division is one drawing and the answer sits on top.
 func _set_card_text(text: String, answer_colour: Color) -> void:
+	_answer_label.visible = not _question_label.shows_long()  # The small line is only for the ÷ look.
+	if _question_label.shows_long():  # Vinculum look (D-037) ...
+		_question_label.top_colour = answer_colour  # ... the quotient on top takes the answer colour,
+		_question_label.set_text(text)  # ... and the whole "56 ÷ 8 = ?" is drawn as one long division.
+		return  # Nothing else to show.
 	var parts := text.split(" = ")  # Two parts around the equals sign.
 	_question_label.set_text(parts[0])  # Big part.
 	_answer_label.text = "= " + parts[1] if parts.size() > 1 else ""  # Small part.

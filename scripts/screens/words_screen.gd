@@ -56,7 +56,7 @@ func _build_card() -> PanelContainer:
 	var lines := VBoxContainer.new()  # Division above question.
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER  # Centred up and down.
 	lines.add_theme_constant_override("separation", 16)  # A little space between them.
-	_example = MathText.new(130, Palette.INK)  # Big division, like the Play screen.
+	_example = MathText.new(130, Palette.INK, true)  # Big division, like the Play screen (with the vinculum when it is on, D-037).
 	lines.add_child(_example)  # Add it.
 	_question = UiKit.label("", 60, Palette.BLUE)  # The question in blue.
 	_question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # Wrap long questions onto two lines.

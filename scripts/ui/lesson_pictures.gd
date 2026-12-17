@@ -36,10 +36,14 @@ static func item_card(question: String, font_size: int, card_size: Vector2) -> P
 	var lines := VBoxContainer.new()  # Question above "= ?".
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER  # Centred up and down.
 	lines.add_theme_constant_override("separation", -8)  # Close together.
-	var question_text := MathText.new(font_size, Palette.INK)  # The division, as the Play screen draws it.
-	question_text.set_text(question)  # For example "56 ÷ 8".
+	var question_text := MathText.new(font_size, Palette.INK, true)  # The division, as the Play screen draws it.
 	lines.add_child(question_text)  # Add it.
-	lines.add_child(UiKit.label("= ?", int(font_size * 0.42), Palette.BLUE))  # The question mark under it.
+	if question_text.shows_long():  # Vinculum look (D-037): the "?" goes on top of the bar ...
+		question_text.top_colour = Palette.BLUE  # ... in blue, as on the Play screen,
+		question_text.set_text(question + " = ?")  # ... for example "56 ÷ 8 = ?".
+	else:  # The ÷ look ...
+		question_text.set_text(question)  # ... shows "56 ÷ 8",
+		lines.add_child(UiKit.label("= ?", int(font_size * 0.42), Palette.BLUE))  # ... with the question mark under it.
 	card.add_child(lines)  # Put them on the card.
 	return card  # Hand back the card.
 
@@ -151,7 +155,7 @@ static func _stars_picture() -> Control:
 static func _trick_picture() -> Control:
 	var card := _white_card()  # A white card.
 	var lines := card.get_child(0) as VBoxContainer  # Its lines.
-	var question := MathText.new(120, Palette.INK)  # The division, as the Play screen draws it.
+	var question := MathText.new(120, Palette.INK, true)  # The division, as the Play screen draws it (with the vinculum when it is on).
 	question.set_text("56 ÷ 8 = ?")  # The question.
 	lines.add_child(question)  # First line.
 	lines.add_child(UiKit.label("Think:", 48, Palette.BLUE))  # The trick.
