@@ -71,10 +71,11 @@ func add_spacer(weight: float = 1.0) -> Control:
 
 
 # Adds the top row: a round back button and a title. Used by every menu after the Main menu.
-func add_header(title: String, subtitle: String = "") -> void:
+# `left` replaces the Back button, for example with the Pause button on the Words screen (D-040).
+func add_header(title: String, subtitle: String = "", left: Button = null) -> void:
 	var row := HBoxContainer.new()  # Back button and title side by side.
 	row.add_theme_constant_override("separation", 24)  # Space between them.
-	row.add_child(make_back_button())  # Back arrow on the left.
+	row.add_child(left if left != null else make_back_button())  # Back arrow (or the given button) on the left.
 	var titles := VBoxContainer.new()  # Title and subtitle stacked.
 	titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL  # Take the rest of the row.
 	titles.add_theme_constant_override("separation", 0)  # No gap between title lines.
@@ -90,12 +91,26 @@ func add_header(title: String, subtitle: String = "") -> void:
 
 # Makes the white rounded back button with an arrow, as in the style sample.
 func make_back_button() -> Button:
+	return make_corner_button(UiKit.Icon.BACK, go_back)  # Tapping it goes back.
+
+
+# Makes the white rounded Pause button with two bars, in the Back button's place (D-040).
+# The Play and Words screens use it: during a Level the corner button pauses instead of leaving.
+func make_pause_button(action: Callable) -> Button:
+	var button := make_corner_button(UiKit.Icon.PAUSE, action)  # Same look as Back, with the pause icon.
+	button.name = "PauseButton"  # A name, so the tests can find it.
+	return button  # Hand it back.
+
+
+# Makes a small white rounded button for the top-left corner with one icon on it, and runs
+# `action` when it is tapped. Back and Pause are both made here, so they look the same.
+func make_corner_button(which: int, action: Callable) -> Button:
 	var button := UiKit.card_button(Palette.WHITE, Vector2(120, 120), 36)  # Small white button.
 	button.size_flags_vertical = Control.SIZE_SHRINK_CENTER  # Do not stretch tall.
-	var arrow := UiKit.icon(UiKit.Icon.BACK, 72)  # Arrow icon.
-	arrow.set_anchors_preset(Control.PRESET_FULL_RECT)  # Fill the button so the arrow is centred.
-	button.add_child(arrow)  # Put the arrow on the button.
-	button.pressed.connect(go_back)  # Tapping it goes back.
+	var picture := UiKit.icon(which, 72)  # The icon.
+	picture.set_anchors_preset(Control.PRESET_FULL_RECT)  # Fill the button so the icon is centred.
+	button.add_child(picture)  # Put the icon on the button.
+	button.pressed.connect(action)  # Tapping it runs the action.
 	return button  # Hand it back.
 
 
