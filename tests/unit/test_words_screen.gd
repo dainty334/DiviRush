@@ -129,6 +129,42 @@ func test_last_words_level_asks_are_you_ready() -> void:
 	assert_false(screen.is_ready_card_showing(), "Back closes the card")  # ... and stays.
 
 
+# Returns the text of every button inside a node.
+func _button_texts(node: Node) -> Array:
+	return node.find_children("*", "Button", true, false).map(func(n: Node) -> String: return (n as Button).text)  # Each button's text.
+
+
+# Passing Words Easy shows "Next Level", which starts Words Medium (D-038).
+func test_pass_shows_next_level() -> void:
+	var screen := _open(SCREEN)  # The Words screen, Easy.
+	for i in range(5):  # Five questions ...
+		_answer(screen, true)  # ... all right.
+	assert_has(_button_texts(screen), "Next Level")  # The way on.
+	assert_does_not_have(_button_texts(screen), "Next Episode")  # Not the last Words Level.
+	screen._on_next_level()  # As if it was tapped.
+	assert_eq(Game.difficulty, Difficulty.Kind.MEDIUM)  # Words Medium is next.
+
+
+# Passing Words Hard shows "Next Episode" in place of "Next Level".
+func test_hard_pass_shows_next_episode() -> void:
+	Save.progress.record_words(Difficulty.Kind.EASY, 4)  # Words Easy passed before.
+	Save.progress.record_words(Difficulty.Kind.MEDIUM, 4)  # Words Medium passed before.
+	Game.difficulty = Difficulty.Kind.HARD  # Now Words Hard.
+	var screen := _open(SCREEN)  # The Words screen.
+	for i in range(5):  # Five questions ...
+		_answer(screen, true)  # ... all right.
+	assert_has(_button_texts(screen), "Next Episode")  # On to Easy Facts.
+	assert_does_not_have(_button_texts(screen), "Next Level")  # No next Words Level.
+
+
+# A play that does not pass shows no next button.
+func test_no_next_button_without_a_pass() -> void:
+	var screen := _open(SCREEN)  # The Words screen, Easy.
+	for i in range(5):  # Five questions ...
+		_answer(screen, i < 2)  # ... two right.
+	assert_does_not_have(_button_texts(screen), "Next Level")  # Try again first.
+
+
 # 3 right answers do not pass and keep nothing.
 func test_three_right_does_not_pass() -> void:
 	var screen := _open(SCREEN)  # The Words screen.

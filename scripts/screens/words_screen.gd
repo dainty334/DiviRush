@@ -142,8 +142,8 @@ func _on_result_shown() -> void:
 		_show_question()  # ... show the next one.
 
 
-# Ends the play: keeps the result, and shows how many were right, any new Trophy, and Play again
-# and Words. The play that finishes the Words Episode also asks "Are you ready?" (D-038).
+# Ends the play: keeps the result, and shows how many were right, any new Trophy, Next Level or
+# Next Episode after a pass, Play again and Words. The play that finishes the Words Episode also asks "Are you ready?" (D-038).
 func _finish() -> void:
 	var saved := Save.record_words(Game.difficulty, _run.correct_count)  # Keep the best and give any Trophies (D-038).
 	var passed: bool = saved.passed  # Did the learner pass?
@@ -172,6 +172,9 @@ func _finish() -> void:
 		var banner := make_trophy_banner(trophies)  # ... gets the gold banner,
 		_end_box.add_child(banner)  # ... under the count,
 		get_tree().create_timer(0.6).timeout.connect(show_trophy_banner.bind(banner))  # ... popping in a moment later.
+	var next := _next_button(passed)  # "Next Level" or "Next Episode", when the next one is open.
+	if next != null:  # There is a next step ...
+		_end_box.add_child(next)  # ... shown first, like "Next Level" on the Level end screen.
 	var again := UiKit.button("Play again", Palette.YELLOW, Vector2(760, 140), 60)  # Replay the Words Level.
 	again.pressed.connect(_on_again)  # A new shuffle.
 	_end_box.add_child(again)  # Show it.
@@ -180,6 +183,32 @@ func _finish() -> void:
 	_end_box.add_child(words)  # Show it.
 	if saved.all_done:  # This play finished the Words Episode ...
 		get_tree().create_timer(1.6).timeout.connect(_show_ready_card)  # ... so ask "Are you ready?" after the cheer.
+
+
+# Makes the green button that goes on after a pass (D-038), or returns null when there is none.
+# After Words Easy or Words Medium it is "Next Level", which starts the next Words Level. After
+# Words Hard it is "Next Episode", which opens Episode 2, Easy Facts. It shows only after a pass
+# and only when the next one is open, so it never leads to a locked screen.
+func _next_button(passed: bool) -> Button:
+	if not passed:  # Not passed ...
+		return null  # ... so the learner should try again first.
+	if Game.difficulty < Difficulty.Kind.HARD:  # Words Easy or Words Medium ...
+		if not Save.progress.is_words_open(Game.difficulty + 1):  # ... and the next Words Level is still locked ...
+			return null  # ... no button.
+		var next_level := UiKit.button("Next Level", Palette.GREEN, Vector2(760, 140), 60)  # The next Words Level.
+		next_level.pressed.connect(_on_next_level)  # Start it.
+		return next_level  # Hand it back.
+	if not Save.progress.is_episode_open(1):  # Words Hard, but Easy Facts is not open yet ...
+		return null  # ... no button.
+	var next_episode := UiKit.button("Next Episode", Palette.GREEN, Vector2(760, 140), 60)  # Easy Facts.
+	next_episode.pressed.connect(_on_ready)  # The same place as "I'm ready!".
+	return next_episode  # Hand it back.
+
+
+# "Next Level": starts the next Words Level, for example Words Medium after Words Easy.
+func _on_next_level() -> void:
+	Game.difficulty += 1  # The next Difficulty (Easy, then Medium, then Hard).
+	Game.go_to("words_screen")  # A fresh Words screen.
 
 
 # Shows the "Are you ready?" card (D-038): the learner knows all the division words, so the
