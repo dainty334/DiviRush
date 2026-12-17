@@ -8,7 +8,7 @@ const BUBBLE_SCALE := 0.7  # Answer bubbles at 70 % of their size in the play ar
 const BUBBLE_COLOURS := ["yellow", "green", "pink"]  # Resting bubble colours, as on the Play screen.
 
 
-# Returns the picture for one lesson page, 0 to 5.
+# Returns the picture for one lesson page, 0 to 6.
 static func make(index: int) -> Control:
 	match index:  # Each page has its own picture.
 		0:  # Read the division.
@@ -17,13 +17,24 @@ static func make(index: int) -> Control:
 			return _tap_picture()  # Card, timer bar and bubbles.
 		2:  # Right and wrong.
 			return _right_wrong_picture()  # A green and a red bubble.
-		3:  # Stars.
+		3:  # See how to solve it (D-039).
+			return _solution_picture()  # The worked-solution card for 56 ÷ 8.
+		4:  # Stars.
 			return _stars_picture()  # 8, 9 and 10 right.
-		4:  # The times-table trick.
+		5:  # The times-table trick.
 			return _trick_picture()  # Division to times table.
-		5:  # Easy, Medium and Hard.
+		6:  # Easy, Medium and Hard.
 			return _difficulty_picture()  # Bubbles and seconds.
 	return Control.new()  # No picture for other pages.
+
+
+# Page 4: the worked-solution card the learner sees after a miss, for 56 ÷ 8 = 7, without "Next" (D-039).
+static func _solution_picture() -> Control:
+	var item := DivisionItem.new()  # An example item ...
+	item.dividend = 56  # ... 56,
+	item.divisor = 8  # ... divided by 8,
+	item.quotient = 7  # ... is 7.
+	return SolutionCard.new(item, false)  # The same card the Play screen shows, as a picture.
 
 
 # Makes a white item card with a division and "= ?" under it, like the Play screen's card.

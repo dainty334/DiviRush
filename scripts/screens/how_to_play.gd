@@ -1,5 +1,5 @@
-# How to Play (D-032): picture lessons taught by the learner's Buddy. Seven short pages, turned with
-# the arrows and "1 / 7": each has a title, a picture made from the real game parts, and the Buddy at
+# How to Play (D-032): picture lessons taught by the learner's Buddy. Eight short pages (seven, and
+# "See how to solve it" since D-039), turned with the arrows and "1 / 8": each has a title, a picture made from the real game parts, and the Buddy at
 # half size saying one line in plain words for Grade 4 learners. The last page, "Try it!", is one
 # practice item with no timer, tried until right; nothing is saved. The points rules are left out,
 # because they do not change the Stars. Opened from the Main menu, and once after the Welcome screen.
@@ -9,10 +9,11 @@ const LESSONS := [  # Each page: its title and what the Buddy says (D-032).
 	{"title": "1. Read the division", "line": "Each Level has 10 division questions. Read the one on the card."},  # Page 1.
 	{"title": "2. Tap the right bubble", "line": "Tap the bubble with the right answer. Be quick! The timer bar gets shorter."},  # Page 2.
 	{"title": "3. Right or wrong?", "line": "Right answer? You get a sparkle! Wrong? Don't worry, I will show you the right one."},  # Page 3.
-	{"title": "4. Earn Stars", "line": "Get 8 right to earn a Star. 9 right gets 2 Stars. 10 right gets 3 Stars! One Star opens the next Level."},  # Page 4.
-	{"title": "5. The times-table trick", "line": "Stuck? Use your times tables! For 56 ÷ 8, think: 8 times what is 56?"},  # Page 5.
-	{"title": "6. Easy, Medium, Hard", "line": "Easy has 3 bubbles. Medium and Hard have 4 bubbles and less time."},  # Page 6.
-	{"title": "7. Try it!", "line": "Your turn! What is 12 ÷ 3? Tap the right bubble."},  # Page 7.
+	{"title": "4. See how to solve it", "line": "Missed one? I will show you how to solve it, like in your notebook. Tap Next when you are done."},  # Page 4 (D-039).
+	{"title": "5. Earn Stars", "line": "Get 8 right to earn a Star. 9 right gets 2 Stars. 10 right gets 3 Stars! One Star opens the next Level."},  # Page 5.
+	{"title": "6. The times-table trick", "line": "Stuck? Use your times tables! For 56 ÷ 8, think: 8 times what is 56?"},  # Page 6.
+	{"title": "7. Easy, Medium, Hard", "line": "Easy has 3 bubbles. Medium and Hard have 4 bubbles and less time."},  # Page 7.
+	{"title": "8. Try it!", "line": "Your turn! What is 12 ÷ 3? Tap the right bubble."},  # Page 8.
 ]  # End of the list.
 const TRY_ANSWER := 4  # 12 ÷ 3 = 4, the practice item's answer.
 const TRY_CHOICES := [2, 4, 6]  # The practice bubbles: the answer and two wrong ones.
@@ -21,7 +22,7 @@ const TRY_CHEER := "Yes! 12 ÷ 3 = 4, because 3 × 4 = 12. You are ready to play
 const TEACHER_SCALE := 0.6  # The Buddy at a bit over half its Main menu size, so it fits beside the bubble.
 const STAGE_SIZE := Vector2(1000, 640)  # The space for each page's picture.
 
-var _pager: Pager  # The arrows and "1 / 7".
+var _pager: Pager  # The arrows and "1 / 8".
 var _title: Label  # The page's title.
 var _stage: CenterContainer  # Holds the page's picture.
 var _teacher_box: Control  # Holds the Buddy, at half size.
@@ -45,7 +46,7 @@ func _build() -> void:
 	column.add_child(_stage)  # Show it.
 	column.add_child(_make_teacher_row())  # The Buddy and the speech bubble.
 	add_spacer(1.0)  # Push the arrows down.
-	_pager = Pager.new(LESSONS.size())  # Seven pages.
+	_pager = Pager.new(LESSONS.size())  # Eight pages.
 	_pager.page_changed.connect(_show_lesson)  # Show the page chosen.
 	column.add_child(_pager)  # Near the bottom.
 	_got_it = UiKit.button("Got it!", Palette.GREEN, Vector2(700, 140))  # Leave the lessons.

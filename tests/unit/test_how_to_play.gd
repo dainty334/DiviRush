@@ -1,4 +1,4 @@
-# Tests for How to Play as picture lessons taught by the Buddy (D-032): seven pages turned with
+# Tests for How to Play as picture lessons taught by the Buddy (D-032): eight pages (D-039 added one) turned with
 # arrows, a line from the Buddy on each, and a "Try it!" item at the end that is never saved.
 extends GutTest  # GUT gives this script its assert_* checks.
 
@@ -38,12 +38,12 @@ func _texts(node: Node) -> Array[String]:
 	return texts  # Hand back the list.
 
 
-# There are seven lessons; the first page shows "1 / 7", its title, its picture and the Buddy's line.
+# There are eight lessons; the first page shows "1 / 8", its title, its picture and the Buddy's line.
 func test_seven_pages_start_at_one() -> void:
 	var screen := _open()  # How to Play.
-	assert_eq(screen.LESSONS.size(), 7)  # Seven lessons.
-	assert_eq(screen._pager.count, 7)  # Seven pages.
-	assert_eq(screen._pager.label_text(), "1 / 7")  # On page 1.
+	assert_eq(screen.LESSONS.size(), 8)  # Eight lessons.
+	assert_eq(screen._pager.count, 8)  # Eight pages.
+	assert_eq(screen._pager.label_text(), "1 / 8")  # On page 1.
 	assert_eq(screen._words.text, screen.LESSONS[0].line)  # The Buddy says the first line.
 	assert_has(_texts(screen), screen.LESSONS[0].title)  # The first title shows.
 	assert_true(screen._pager._prev.disabled)  # No page before the first.
@@ -53,12 +53,12 @@ func test_seven_pages_start_at_one() -> void:
 func test_arrows_turn_the_pages() -> void:
 	var screen := _open()  # How to Play.
 	screen._pager.next()  # The right arrow.
-	assert_eq(screen._pager.label_text(), "2 / 7")  # Page 2.
+	assert_eq(screen._pager.label_text(), "2 / 8")  # Page 2.
 	assert_eq(screen._words.text, screen.LESSONS[1].line)  # Its line.
 	screen._pager.previous()  # The left arrow.
-	assert_eq(screen._pager.label_text(), "1 / 7")  # Back to page 1.
+	assert_eq(screen._pager.label_text(), "1 / 8")  # Back to page 1.
 	screen._pager.swipe(-300.0)  # A swipe to the left ...
-	assert_eq(screen._pager.label_text(), "2 / 7")  # ... also turns the page.
+	assert_eq(screen._pager.label_text(), "2 / 8")  # ... also turns the page.
 
 
 # With the Buddy "Both", Ana and Migo take turns page by page; with one Buddy, only that one teaches.
@@ -80,7 +80,7 @@ func test_lesson_words() -> void:
 	var screen := _open()  # How to Play.
 	for lesson: Dictionary in screen.LESSONS:  # Each lesson ...
 		assert_false(lesson.line.to_lower().contains("point"), lesson.title)  # ... leaves out points (D-032).
-	screen._pager.show_page(5)  # The Easy, Medium and Hard page.
+	screen._pager.show_page(6)  # The Easy, Medium and Hard page.
 	var texts := _texts(screen._stage)  # Its picture's words.
 	for expected: String in ["Easy", "Medium", "Hard", "15 s", "10 s", "7 s"]:  # Names and timers (D-008) ...
 		assert_has(texts, expected, expected)  # ... each shows.
@@ -90,7 +90,7 @@ func test_lesson_words() -> void:
 func test_got_it_on_the_last_page() -> void:
 	var screen := _open()  # How to Play.
 	assert_false(screen._got_it.visible)  # Not on page 1.
-	screen._pager.show_page(6)  # The last page.
+	screen._pager.show_page(7)  # The last page.
 	assert_true(screen._got_it.visible)  # Now it shows.
 	assert_true(screen._pager._next.disabled)  # No page after the last.
 
@@ -98,7 +98,7 @@ func test_got_it_on_the_last_page() -> void:
 # Try it: a wrong tap shakes and the Buddy gives the times-table hint; the right tap cheers. Nothing is saved.
 func test_try_it() -> void:
 	var screen := _open()  # How to Play.
-	screen._pager.show_page(6)  # The "Try it!" page.
+	screen._pager.show_page(7)  # The "Try it!" page.
 	assert_eq(screen._try_bubbles.size(), 3)  # Three Easy bubbles.
 	var wrong: AnswerBubble = null  # A wrong bubble ...
 	var right: AnswerBubble = null  # ... and the right one.
@@ -121,3 +121,13 @@ func test_welcome_goes_to_the_lessons() -> void:
 	var welcome: Node = load("res://scenes/screens/welcome_screen.tscn").instantiate()  # The Welcome screen.
 	add_child_autofree(welcome)  # Built.
 	assert_eq(welcome.next_screen(), "how_to_play")  # Next opens How to Play.
+
+
+# Page 4 shows the worked-solution card for 56 ÷ 8 with its steps, and no "Next" button (D-039).
+func test_solution_lesson() -> void:
+	var screen := _open()  # How to Play.
+	screen._pager.show_page(3)  # The "See how to solve it" page.
+	var texts := _texts(screen._stage)  # Its picture's words.
+	assert_has(texts, "How to solve it")  # The card's title.
+	assert_has(texts, "8 × 7 = 56")  # The times-table step.
+	assert_eq(screen._stage.find_children("*", "Button", true, false).size(), 0)  # A picture, not a button to tap.
