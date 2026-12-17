@@ -40,7 +40,9 @@ var _pause_card: PauseMenu  # The "Paused" card that covers the screen while pau
 var _card_text := ""  # The text on the item card now, so it can be drawn again if the Vinculum switch changes while paused (D-040).
 var _card_colour := Palette.BLUE  # The colour of the answer part on the item card now.
 var _missed := false  # true when the item just answered was wrong or timed out, so its solution may show (D-039).
-var _solution: Control = null  # The worked-solution card while it shows, else null (D-039).
+var _solution: SolutionCard = null  # The worked-solution card while it shows, else null (D-039).
+var _spacer: Control  # The space between the item card and the bubbles; hidden while the solution shows.
+var _tap_hint: Label  # "Tap the right bubble!"; hidden while the solution shows, since there are no bubbles to tap.
 
 
 # Builds the screen and starts the first item. Called once by ScreenBase when the screen opens.
@@ -53,11 +55,12 @@ func _build() -> void:
 	_build_timer()  # Timer bar and seconds.
 	_build_streak()  # Streak badge row.
 	_build_card()  # The item card.
-	add_spacer(1.0)  # Space between card and bubbles grows on tall phones.
+	_spacer = add_spacer(1.0)  # Space between card and bubbles grows on tall phones.
 	_bubble_area = Control.new()  # Free-placement area for the bubbles.
 	_bubble_area.custom_minimum_size = Vector2(COLUMN_WIDTH, _bubble_area_height(Difficulty.bubble_count(_run.difficulty)))  # Room for 3 or 4 bubbles.
 	column.add_child(_bubble_area)  # Add it.
-	column.add_child(UiKit.label("Tap the right bubble!", 42, Palette.WHITE, 10))  # Hint line, as in the sample.
+	_tap_hint = UiKit.label("Tap the right bubble!", 42, Palette.WHITE, 10)  # Hint line, as in the sample.
+	column.add_child(_tap_hint)  # Under the bubbles.
 	_wait = Timer.new()  # A timer for the feedback pause.
 	_wait.one_shot = true  # Runs once each time it is started.
 	_wait.timeout.connect(_on_feedback_done)  # When it ends, move on.
@@ -339,18 +342,30 @@ func should_show_solution() -> bool:
 
 
 # Shows the worked-solution card where the bubbles were, until "Next" is tapped (D-039).
-# The timer is stopped, so the time spent reading is not counted in the Level's time.
+# The card takes the bubbles' space, the gap above them and the hint line, so it can be big
+# enough for a learner to read at arm's length. The timer is stopped, so the time spent reading
+# is not counted in the Level's time.
 func _show_solution() -> void:
 	if _state == State.FINISHED:  # The learner already left the Level ...
 		return  # ... so nothing to show.
-	var holder := CenterContainer.new()  # Centres the card in the bubble area.
-	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)  # As big as the bubble area.
 	var card := SolutionCard.new(_item, true)  # The card for this item, with "Next".
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL  # It fills all the height under the item card.
 	card.next_pressed.connect(_on_solution_next)  # "Next" moves on.
-	holder.add_child(card)  # The card in the middle.
-	_bubble_area.add_child(holder)  # Where the bubbles were.
-	_solution = holder  # Remember it, to remove it later.
-	UiKit.pop_in(card)  # Bounce in.
+	_set_bubble_space(false)  # Hide the gap, the bubbles and the hint ...
+	column.add_child(card)  # ... and put the card in their place,
+	column.move_child(card, _spacer.get_index())  # ... right under the item card.
+	_solution = card  # Remember it, to remove it later.
+	card.visible = not _paused  # Hidden under the "Paused" card when redrawn there (D-040).
+	if not _paused:  # Only when it can be seen ...
+		UiKit.pop_in(card)  # ... it bounces in.
+
+
+# Shows or hides the bubbles' part of the screen: the gap above them, the bubbles and the hint.
+# Hidden while the worked solution shows; shown again when it goes away.
+func _set_bubble_space(on: bool) -> void:
+	_spacer.visible = on  # The gap under the item card.
+	_bubble_area.visible = on  # The bubbles.
+	_tap_hint.visible = on  # "Tap the right bubble!".
 
 
 # Runs when "Next" is tapped on the worked-solution card: removes it and moves on.
@@ -359,6 +374,7 @@ func _on_solution_next() -> void:
 		return  # ... nothing to do.
 	_solution.queue_free()  # Remove the card.
 	_solution = null  # Forget it.
+	_set_bubble_space(true)  # Bring back the gap, the bubble area and the hint.
 	_go_on()  # The next item, or the end.
 
 
@@ -370,7 +386,7 @@ func is_solution_showing() -> bool:
 # Taps "Next" on the worked-solution card, as a learner would. Used by the tests and the screenshot tool.
 func press_solution_next() -> void:
 	if _solution != null:  # The card shows ...
-		(_solution.get_child(0) as SolutionCard).press_next()  # ... so tap its "Next".
+		_solution.press_next()  # ... so tap its "Next".
 
 
 # Moves on after an item: the next item, or the end of the Level after the 10th.
@@ -449,6 +465,8 @@ func pause_level() -> void:
 	_wait.paused = true  # Hold the feedback wait between items, too.
 	_card.visible = false  # Hide the item, so leaving the app gives no extra thinking time.
 	_bubble_area.visible = false  # Hide the bubbles as well.
+	if _solution != null:  # The worked solution shows (D-039) ...
+		_solution.visible = false  # ... so hide it too.
 	_pause_card.open()  # Show the "Paused" card.
 
 
@@ -460,7 +478,10 @@ func resume_level() -> void:
 	_paused = false  # The timer counts again.
 	_wait.paused = false  # The feedback wait goes on.
 	_card.visible = true  # Show the item.
-	_bubble_area.visible = true  # Show the bubbles.
+	if _solution != null:  # The worked solution was showing (D-039) ...
+		_solution.visible = true  # ... so show it again, in the bubbles' place.
+	else:  # No solution ...
+		_bubble_area.visible = true  # ... so show the bubbles.
 	_pause_card.close()  # Hide the card.
 
 
