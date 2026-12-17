@@ -71,7 +71,7 @@ func _build_top_bar() -> void:
 	var names := VBoxContainer.new()  # Two lines.
 	names.add_theme_constant_override("separation", -4)  # Lines close together.
 	var data := Game.episode_data()  # The Episode being played.
-	names.add_child(UiKit.label("EPISODE %d · %s" % [Game.episode, data.title.to_upper()], 32, Palette.INK))  # Top line.
+	names.add_child(UiKit.label("EPISODE %d · %s" % [Progress.shown_number(Game.episode), data.title.to_upper()], 32, Palette.INK))  # Top line, numbered as shown on screen (D-038).
 	names.add_child(UiKit.label("%s · Level %d" % [Difficulty.name_of(Game.difficulty), Game.level], 30, Palette.BLUE))  # Second line.
 	middle.add_child(names)  # Put the lines in the pill.
 	bar.add_child(middle)  # Add the pill.

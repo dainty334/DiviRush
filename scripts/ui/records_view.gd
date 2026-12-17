@@ -88,7 +88,7 @@ func _episode_row(episode: int) -> HBoxContainer:
 	badge.add_theme_stylebox_override("panel", badge_style)  # Use this look.
 	badge.custom_minimum_size = Vector2(86, 86)  # A square badge.
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Not a button.
-	badge.add_child(UiKit.label(str(episode), 52, Palette.WHITE, 10))  # The Episode number, white with a dark outline.
+	badge.add_child(UiKit.label(str(Progress.shown_number(episode)), 52, Palette.WHITE, 10))  # The Episode number as shown on screen (2 to 5, D-038), white with a dark outline.
 	row.add_child(badge)  # On the left.
 	var bar := ProgressBar.new()  # The bar.
 	bar.max_value = EPISODE_STARS  # Full at 45 Stars.

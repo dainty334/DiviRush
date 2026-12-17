@@ -2,7 +2,7 @@
 extends ScreenBase  # Shared background, margins and column.
 
 const LOCK_HINTS := [  # Why each Difficulty is locked, in Kind order.
-	"Pass Easy Level 5 of the Episode before to open this.",  # Lock hint for one Difficulty.
+	"Pass the Episode before to open this.",  # Lock hint for one Difficulty (Easy Facts waits for the Words Episode, D-038).
 	"Pass Easy Level 5 to open Medium.",  # Lock hint for one Difficulty.
 	"Pass Medium Level 5 to open Hard.",  # Lock hint for one Difficulty.
 ]  # End of the list.
@@ -12,7 +12,7 @@ const LOCK_HINTS := [  # Why each Difficulty is locked, in Kind order.
 func _build() -> void:
 	Audio.play_music("select")  # Selection music (D-020).
 	var data := Game.episode_data()  # The chosen Episode.
-	add_header("Episode %d" % Game.episode, data.title)  # Back button and title.
+	add_header("Episode %d" % Progress.shown_number(Game.episode), data.title)  # Back button and title, numbered as shown on screen (D-038).
 	add_spacer(0.2)  # A little space.
 	for kind in range(3):  # Easy, Medium, Hard ...
 		var card := _difficulty_card(kind)  # ... each a card,
