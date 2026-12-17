@@ -60,6 +60,9 @@ func _capture_all() -> void:
 	await _wait(0.7)  # Part way through his greeting, mouth moving.
 	_save_picture("32_main_menu_migo")  # Migo talking in his speech bubble.
 	await _shot("how_to_play", "03_how_to_play", 1.8)  # Lesson 1 with the Buddy (D-032).
+	current_scene._pager.show_page(3)  # As if the arrows reached lesson 4, How to solve it (D-039).
+	await _wait(1.0)  # Let the Buddy wave.
+	_save_picture("52_how_to_play_solution")  # The worked-solution lesson with the small card.
 	current_scene._pager.show_page(4)  # As if the arrows reached lesson 5, Earn Stars.
 	await _wait(1.0)  # Let the Buddy wave.
 	_save_picture("36_how_to_play_stars")  # The Stars lesson.
