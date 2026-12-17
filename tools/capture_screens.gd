@@ -180,7 +180,10 @@ func _capture_episode_four(save: Node, game: Node) -> void:
 	await _shot("play_screen", "27_play_episode_4_missing_dividend_hard")  # ☐ ÷ 8 = 7 style item with 4 Hard bubbles.
 	current_scene.pause_level()  # As if the learner left the app (D-015).
 	await _wait(0.4)  # Let the card draw.
-	_save_picture("28_play_paused")  # The "Paused" card covering the item.
+	_save_picture("28_play_paused")  # The "Paused" card covering the item, with its four icon buttons (D-040).
+	current_scene._pause_card.press("Settings")  # As if Settings was tapped on the card.
+	await _wait(0.3)  # Let the switches draw.
+	_save_picture("50_play_pause_settings")  # The Settings switches on the "Paused" card.
 
 
 # Opens Medium and then Hard, as a learner would by passing Easy and Medium Level 5,
@@ -216,6 +219,11 @@ func _capture_words(save: Node, game: Node) -> void:
 	game.difficulty = 0  # Easy (0 = Difficulty.Kind.EASY).
 	await _shot("words_select", "42_words_select")  # Words Easy open; Medium and Hard locked.
 	await _shot("words_screen", "39_words_easy")  # The first Easy question with 3 answer buttons.
+	current_scene.pause_level()  # As if the Pause button was tapped (D-040).
+	await _wait(0.4)  # Let the card draw.
+	_save_picture("51_words_paused")  # The "Paused" card on a Words Level.
+	current_scene.resume_level()  # Back to the question.
+	await _wait(0.2)  # Let it show again.
 	var words: Node = current_scene  # The Words screen.
 	words._on_answer(_choice_with(words, false))  # Tap a wrong answer.
 	await _wait(0.4)  # Let the shake play.
