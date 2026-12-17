@@ -35,6 +35,18 @@ func record_result(episode: int, difficulty: int, level: int, stars: int, score:
 	return flags  # Tell the Level end screen what is new.
 
 
+# Saves one finished Words play (D-036). 4 or 5 right keeps the Words Level as passed. It gives no
+# Stars, no points and nothing for the Records or Trophies, so only the pass is kept.
+# Returns { passed, first_pass } for the end of the Words screen. Called by the Words screen.
+func record_words(difficulty: int, correct: int) -> Dictionary:
+	var passed := correct >= WordsQuestions.PASS_MARK  # 4 of 5 right passes.
+	var first_pass := passed and not progress.is_words_passed(difficulty)  # Passed for the first time?
+	if passed:  # Passed ...
+		progress.mark_words_passed(difficulty)  # ... keep it,
+		save_now()  # ... and write it to the device.
+	return {"passed": passed, "first_pass": first_pass}  # Tell the screen.
+
+
 # Turns a Settings switch on or off and saves it. Called by the Settings screen.
 func set_setting(key: String, on: bool) -> void:
 	settings[key] = on  # Change the switch.

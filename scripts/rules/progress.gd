@@ -10,6 +10,25 @@ const MAX_STARS := EPISODE_COUNT * 3 * LEVEL_COUNT * 3  # 4 Episodes x 3 Difficu
 const LEVEL_TOTAL := EPISODE_COUNT * 3 * LEVEL_COUNT  # 4 Episodes x 3 Difficulties x 5 Levels = 60 Levels (D-022).
 
 var bests: Dictionary = {}  # Level key -> { stars, score, time }.
+var words_passed: Dictionary = {}  # Difficulty key ("easy", "medium", "hard") -> true once its Words Level is passed (D-036).
+const WORDS_EPISODE := 1  # Only Episode 1 has a Words Level (D-036).
+
+
+# Returns true when a Words Level can be played: only in Episode 1, and only when its Difficulty is open.
+# It opens together with Level 1 and never blocks it (D-036).
+func is_words_open(episode: int, difficulty: int) -> bool:
+	return episode == WORDS_EPISODE and is_difficulty_open(episode, difficulty)  # Episode 1 and an open Difficulty.
+
+
+# Returns true once a Difficulty's Words Level has been passed (4 of 5 right).
+func is_words_passed(difficulty: int) -> bool:
+	return words_passed.get(Difficulty.key_of(difficulty), false)  # false until passed.
+
+
+# Keeps a Words Level as passed. It gives no Stars and opens nothing, so the Star and Level counts
+# stay the same (D-036). Called when a Words play ends with 4 or 5 right.
+func mark_words_passed(difficulty: int) -> void:
+	words_passed[Difficulty.key_of(difficulty)] = true  # Passed, and kept passed.
 
 
 # Returns the save key for one Level, for example "e1_easy_l3".

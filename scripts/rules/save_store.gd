@@ -8,7 +8,8 @@ const SETTINGS_SECTION := "settings"  # Section name for the Settings switches.
 const META_SECTION := "meta"  # Section name for facts about the file itself.
 const RECORDS_SECTION := "records"  # Section name for the game records and earned Trophies (D-023).
 const PROFILE_SECTION := "profile"  # Section name for the Nickname and the Buddy (D-030).
-const VERSION := 4  # Save layout version: 2 added the records, 3 the profile and Trophy dates, 4 the facts for the new Trophies and the Featured Trophy. Older files still load.
+const WORDS_SECTION := "words"  # Section name for the passed Words Levels of Episode 1 (D-036).
+const VERSION := 5  # Save layout version: 2 added the records, 3 the profile and Trophy dates, 4 the facts for the new Trophies and the Featured Trophy, 5 the Words Levels. Older files still load.
 
 var path: String  # Which file this store reads and writes.
 
@@ -47,6 +48,8 @@ func save(progress: Progress, settings: Dictionary, records: Records = null, pro
 		config.set_value(RECORDS_SECTION, "best_run_streak", records.best_run_streak)  # ... and the longest one.
 	for key in settings:  # Each Setting ...
 		config.set_value(SETTINGS_SECTION, key, settings[key])  # ... goes into the settings section.
+	for words_key in progress.words_passed:  # Each passed Words Level (D-036) ...
+		config.set_value(WORDS_SECTION, words_key, true)  # ... is kept as passed.
 	for level_key in progress.bests:  # Each played Level ...
 		var best: Dictionary = progress.bests[level_key]  # ... has its bests ...
 		config.set_value(level_key, "stars", best.stars)  # ... best Stars,
@@ -85,6 +88,11 @@ func load_into(progress: Progress, settings: Dictionary, records: Records = null
 				records.last_day = str(config.get_value(section, "last_day", ""))  # ... the last day,
 				records.run_streak = int(config.get_value(section, "run_streak", 0))  # ... the carried streak,
 				records.best_run_streak = int(config.get_value(section, "best_run_streak", 0))  # ... and the longest one.
+			continue  # Never read it as a Level's bests.
+		if section == WORDS_SECTION:  # The passed Words Levels, not a Level's bests (D-036) ...
+			for words_key in config.get_section_keys(section):  # ... each one ...
+				if bool(config.get_value(section, words_key, false)):  # ... that is marked passed ...
+					progress.words_passed[words_key] = true  # ... is passed again.
 			continue  # Never read it as a Level's bests.
 		if section == SETTINGS_SECTION:  # The Settings section ...
 			for key in settings:  # ... sets each known switch,
