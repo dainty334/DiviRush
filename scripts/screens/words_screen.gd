@@ -11,7 +11,7 @@ extends ScreenBase  # Shared background, margins and column.
 const WORDS_WORLD := 1  # The Words screens use Easy Facts' world and music, the first world the learner sees (D-038).
 const RIGHT_SECONDS := 1.0  # How long a right answer shows before the next question.
 const WRONG_SECONDS := 1.8  # A wrong answer shows longer, so the learner can read the right one.
-const BUTTON_SIZE := Vector2(900, 150)  # Wide answer buttons, so whole words fit (D-036).
+const BUTTON_SIZE := Vector2(900, 170)  # Wide, tall answer buttons, so whole words fit and are easy to tap (D-036).
 
 var _run: WordsRun  # This play's questions and right answers.
 var _count_label: Label  # "Question 1 of 5".
@@ -32,16 +32,20 @@ func _build() -> void:
 	add_header("Words", "Episode %d · %s" % [Progress.shown_number(Progress.WORDS_EPISODE), Difficulty.name_of(Game.difficulty)])  # Back button and title, for example "Episode 1 · Easy".
 	_play_box = VBoxContainer.new()  # The playing part.
 	_play_box.size_flags_vertical = Control.SIZE_EXPAND_FILL  # It takes the rest of the screen.
-	_play_box.add_theme_constant_override("separation", 30)  # Space between its parts.
+	_play_box.add_theme_constant_override("separation", 0)  # The spacers below set the gaps instead.
 	column.add_child(_play_box)  # Under the header.
-	_count_label = UiKit.label("", 44, Palette.WHITE, 12)  # "Question 1 of 5".
+	_count_label = UiKit.label("", 48, Palette.WHITE, 12)  # "Question 1 of 5".
 	_play_box.add_child(_count_label)  # At the top.
+	_play_box.add_child(_gap(1.0))  # Room above the card, so the screen is not cramped at the top.
 	_play_box.add_child(_build_card())  # The white question card.
+	_play_box.add_child(_gap(1.4))  # A wider gap, so the answers sit in the lower half, near the thumb, like the Play screen bubbles.
 	_answers = VBoxContainer.new()  # The answer buttons, one under the other.
-	_answers.add_theme_constant_override("separation", 26)  # Space between buttons.
+	_answers.add_theme_constant_override("separation", 40)  # Clear space between buttons.
 	_answers.size_flags_horizontal = Control.SIZE_SHRINK_CENTER  # Centred.
 	_play_box.add_child(_answers)  # Under the card.
+	_play_box.add_child(_gap(0.6))  # Room between the answers and the hint.
 	_play_box.add_child(UiKit.label("Tap the right answer!", 42, Palette.WHITE, 10))  # Hint line, like the Play screen.
+	_play_box.add_child(_gap(0.4))  # A little room under the hint, above the bottom edge.
 	_end_box = VBoxContainer.new()  # The end part, filled when the play ends.
 	_end_box.size_flags_vertical = Control.SIZE_EXPAND_FILL  # Same room as the playing part.
 	_end_box.add_theme_constant_override("separation", 34)  # Space between its parts.
@@ -51,18 +55,28 @@ func _build() -> void:
 	_show_question()  # Start with the first question.
 
 
+# Makes an empty space that grows to share the free height of the screen. "share" sets how big a
+# part it takes compared with the other gaps, so the parts spread out instead of crowding at the top.
+func _gap(share: float) -> Control:
+	var gap := Control.new()  # An empty space.
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL  # It grows into the free height ...
+	gap.size_flags_stretch_ratio = share  # ... by its share.
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE  # Taps pass through it.
+	return gap  # Hand it back.
+
+
 # Builds the white card that shows the division (when the question has one) and the question.
 func _build_card() -> PanelContainer:
 	var card := PanelContainer.new()  # The card.
 	card.add_theme_stylebox_override("panel", UiKit.box(Palette.WHITE, 70))  # Rounded and outlined, like the Play screen card.
-	card.custom_minimum_size = Vector2(900, 420)  # Room for a division and two lines of question.
+	card.custom_minimum_size = Vector2(900, 560)  # A tall card with room around a big division and two lines of question.
 	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER  # Centred.
 	var lines := VBoxContainer.new()  # Division above question.
 	lines.alignment = BoxContainer.ALIGNMENT_CENTER  # Centred up and down.
-	lines.add_theme_constant_override("separation", 16)  # A little space between them.
-	_example = MathText.new(130, Palette.INK, true)  # Big division, like the Play screen (with the vinculum when it is on, D-037).
+	lines.add_theme_constant_override("separation", 40)  # Clear space between the division and the question.
+	_example = MathText.new(150, Palette.INK, true)  # Big division, like the Play screen (with the vinculum when it is on, D-037).
 	lines.add_child(_example)  # Add it.
-	_question = UiKit.label("", 60, Palette.BLUE)  # The question in blue.
+	_question = UiKit.label("", 64, Palette.BLUE)  # The question in blue.
 	_question.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # Wrap long questions onto two lines.
 	_question.custom_minimum_size = Vector2(820, 0)  # Wrap inside the card.
 	lines.add_child(_question)  # Add it.
