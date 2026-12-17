@@ -2,6 +2,7 @@
 # top bar, progress dots, timer bar, streak badge, item card and answer bubbles.
 # The rules live in LevelRun; this screen only shows them and moves between three states.
 # When the app leaves the screen, the Level pauses with its time kept, under a "Paused" card (D-015).
+# After a wrong tap or a time-out, the worked solution shows where the bubbles were until "Next" (D-039).
 extends ScreenBase  # Shared background, margins and column.
 
 enum State { ASKING, FEEDBACK, FINISHED }  # Waiting for a tap; showing the result; Level over.
@@ -35,6 +36,8 @@ var _bubble_area: Control  # Where the bubbles sit.
 var _wait: Timer  # Waits while feedback shows.
 var _paused := false  # true while the app has left the screen and the "Paused" card shows (D-015).
 var _pause_card: Control  # The "Paused" card that covers the screen while paused.
+var _missed := false  # true when the item just answered was wrong or timed out, so its solution may show (D-039).
+var _solution: Control = null  # The worked-solution card while it shows, else null (D-039).
 
 
 # Builds the screen and starts the first item. Called once by ScreenBase when the screen opens.
@@ -254,6 +257,7 @@ func _on_time_out() -> void:
 
 # Shared steps after any answer: show the full fact, update score, streak and dots, then wait.
 func _after_answer(result: Dictionary, seconds: float) -> void:
+	_missed = not result.correct  # A wrong tap or a time-out may show the worked solution next (D-039).
 	_set_card_text(_item.answered_text(), Palette.GREEN if result.correct else Palette.PINK)  # "56 ÷ 8" and "= 7".
 	_update_score()  # Count the score up.
 	_update_streak()  # Show or hide the streak badge.
@@ -309,17 +313,69 @@ func _update_streak() -> void:
 	_streak_badge.create_tween().tween_property(_streak_badge, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)  # ... and settle.
 
 
-# Runs when the feedback pause ends: pops the bubbles, then shows the next item or ends the Level.
+# Runs when the feedback pause ends: pops the bubbles, then shows the worked solution after a miss
+# (D-039), or the next item, or ends the Level.
 func _on_feedback_done() -> void:
 	for bubble in _bubbles:  # Each bubble ...
 		bubble.burst()  # ... pops.
 	Audio.play_sfx("pop")  # Pop sound.
 	var tween := create_tween()  # Wait for the pop to finish.
 	tween.tween_interval(0.3)  # 0.3 seconds.
+	if should_show_solution():  # A miss, with "Show solution" on ...
+		tween.tween_callback(_show_solution)  # ... so show how to solve it, and wait for "Next".
+	else:  # A right answer, or the switch is off ...
+		tween.tween_callback(_go_on)  # ... so move on at once.
+
+
+# Returns true when the item just answered should show its worked solution: it was a wrong tap or a
+# time-out, and the "Show solution" switch in Settings is on (on for a new player, D-039).
+func should_show_solution() -> bool:
+	return _missed and bool(Save.settings.get("solution", true))  # Both must be true.
+
+
+# Shows the worked-solution card where the bubbles were, until "Next" is tapped (D-039).
+# The timer is stopped, so the time spent reading is not counted in the Level's time.
+func _show_solution() -> void:
+	if _state == State.FINISHED:  # The learner already left the Level ...
+		return  # ... so nothing to show.
+	var holder := CenterContainer.new()  # Centres the card in the bubble area.
+	holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)  # As big as the bubble area.
+	var card := SolutionCard.new(_item, true)  # The card for this item, with "Next".
+	card.next_pressed.connect(_on_solution_next)  # "Next" moves on.
+	holder.add_child(card)  # The card in the middle.
+	_bubble_area.add_child(holder)  # Where the bubbles were.
+	_solution = holder  # Remember it, to remove it later.
+	UiKit.pop_in(card)  # Bounce in.
+
+
+# Runs when "Next" is tapped on the worked-solution card: removes it and moves on.
+func _on_solution_next() -> void:
+	if _solution == null or _paused:  # No card, or the Level is paused ...
+		return  # ... nothing to do.
+	_solution.queue_free()  # Remove the card.
+	_solution = null  # Forget it.
+	_go_on()  # The next item, or the end.
+
+
+# Returns true while the worked-solution card shows. Used by the tests and the screenshot tool.
+func is_solution_showing() -> bool:
+	return _solution != null  # The card is there.
+
+
+# Taps "Next" on the worked-solution card, as a learner would. Used by the tests and the screenshot tool.
+func press_solution_next() -> void:
+	if _solution != null:  # The card shows ...
+		(_solution.get_child(0) as SolutionCard).press_next()  # ... so tap its "Next".
+
+
+# Moves on after an item: the next item, or the end of the Level after the 10th.
+func _go_on() -> void:
+	if _state == State.FINISHED:  # The learner already left the Level ...
+		return  # ... so stay still.
 	if _run.is_finished():  # That was the 10th item ...
-		tween.tween_callback(_finish)  # ... so end the Level.
+		_finish()  # ... so end the Level.
 	else:  # More items ...
-		tween.tween_callback(_show_item)  # ... so show the next one.
+		_show_item()  # ... so show the next one.
 
 
 # Ends the Level: saves the bests and opens the Level end screen.
