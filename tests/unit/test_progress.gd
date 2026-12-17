@@ -18,8 +18,12 @@ func _record_pass(episode: int, difficulty: int, level: int) -> void:
 	progress.record(episode, difficulty, level, 1, 100, 60.0)  # 1 Star, 100 points, 60 seconds.
 
 
-# At the start only Episode 1 -> Easy -> Level 1 is open.
+# At the start the fact Episodes wait for the Division Words Episode (D-038); once its three Words
+# Levels are passed, only Easy Facts (saved as Episode 1) -> Easy -> Level 1 is open.
 func test_only_first_level_is_open_at_start() -> void:
+	assert_false(progress.is_level_open(1, EASY, 1))  # Locked until the Words Episode is done.
+	for kind: int in Difficulty.Kind.values():  # Pass the three Words Levels ...
+		progress.record_words(kind, 4)  # ... with 4 right each.
 	assert_true(progress.is_level_open(1, EASY, 1))  # The first Level is open.
 	assert_false(progress.is_level_open(1, EASY, 2))  # Level 2 is locked.
 	assert_false(progress.is_difficulty_open(1, MEDIUM))  # Medium is locked.

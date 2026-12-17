@@ -28,7 +28,7 @@ func test_lines_for_a_new_learner() -> void:
 	var lines := MascotLines.lines_for("Ana", Save.progress, Save.records)  # What Ana says.
 	assert_eq(lines[0], "Hi! I'm Ana. Let's divide!")  # A greeting with her name.
 	assert_has(lines, "Tap Play to start your first Level!")  # No Stars yet: an invitation.
-	assert_has(lines, "Try Episode 1 Easy Level 1 next!")  # The first open Level.
+	assert_has(lines, "Learn the division words in Episode 1!")  # The Words Episode comes first (D-038).
 	assert_has(lines, "Next Trophy: First Star. Earn your first Star!")  # The first Trophy to aim for.
 	for tip: String in MascotLines.TIPS:  # Every division tip ...
 		assert_has(lines, tip)  # ... is said too.
@@ -36,13 +36,15 @@ func test_lines_for_a_new_learner() -> void:
 
 # With some progress, the lines count the Stars and point to the next Level and Trophy.
 func test_lines_follow_the_progress() -> void:
+	for kind: int in Difficulty.Kind.values():  # The three Words Levels passed (D-038) ...
+		Save.progress.record_words(kind, 4)  # ... so the facts come next.
 	Save.progress.record(1, EASY, 1, 3, 250, 50.0)  # Level 1: 3 Stars.
 	Save.progress.record(1, EASY, 2, 2, 200, 60.0)  # Level 2: 2 Stars.
 	Trophies.award(Save.progress, Save.records)  # "First Star" and "Perfect 10" earned.
 	var lines := MascotLines.lines_for("Migo", Save.progress, Save.records)  # What Migo says.
 	assert_eq(lines[0], "Hi! I'm Migo. Let's divide!")  # A greeting with his name.
 	assert_has(lines, "You have 5 Stars. Great work!")  # 3 + 2 Stars.
-	assert_has(lines, "Try Episode 1 Easy Level 3 next!")  # The next open Level not yet passed.
+	assert_has(lines, "Try Episode 2 Easy Level 3 next!")  # The next open Level not yet passed, in Easy Facts (shown as Episode 2).
 	assert_has(lines, "Next Trophy: On a Roll. Get 5 right in a row!")  # The next Trophy not yet earned.
 
 

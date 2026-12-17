@@ -3,8 +3,11 @@ extends GutTest  # GUT gives this script its assert_* checks.
 
 const SCREEN := "res://scenes/screens/words_screen.tscn"  # The Words screen scene.
 const LEVELS := "res://scenes/screens/level_select.tscn"  # The Level select scene.
+const EPISODES := "res://scenes/screens/episode_select.tscn"  # The Episode select scene.
+const WORDS_SELECT := "res://scenes/screens/words_select.tscn"  # The Words select scene (D-038).
 const TEST_PATH := "user://test_words_screen.cfg"  # A save file only these tests use.
 
+var _real_records: Records  # The game's own records and Trophies, put back after each test.
 var _real_progress: Progress  # The game's own progress, put back after each test.
 var _real_store: SaveStore  # The game's own save file, put back after each test.
 var _real_episode := 1  # The game's chosen Episode, put back after each test.
@@ -14,18 +17,21 @@ var _real_difficulty := 0  # The game's chosen Difficulty, put back after each t
 # Runs before every test: Episode 1 Easy, nothing played, and saves go to a test file.
 func before_each() -> void:
 	_real_progress = Save.progress  # Keep the game's progress safe.
+	_real_records = Save.records  # Keep the game's records and Trophies safe.
 	_real_store = Save._store  # Keep the real save file safe.
 	_real_episode = Game.episode  # Keep the chosen Episode.
 	_real_difficulty = Game.difficulty  # Keep the chosen Difficulty.
 	Save.progress = Progress.new()  # Nothing played.
+	Save.records = Records.new()  # No records and no Trophies.
 	Save._store = SaveStore.new(TEST_PATH)  # Saves go to the test file.
-	Game.episode = 1  # Episode 1.
+	Game.episode = Progress.WORDS_EPISODE  # The Division Words Episode.
 	Game.difficulty = Difficulty.Kind.EASY  # Easy.
 
 
 # Runs after every test: puts the game's own data back and removes the test file.
 func after_each() -> void:
 	Save.progress = _real_progress  # Back to the real progress.
+	Save.records = _real_records  # Back to the real records.
 	Save._store = _real_store  # Back to the real save file.
 	Game.episode = _real_episode  # Back to the chosen Episode.
 	Game.difficulty = _real_difficulty  # Back to the chosen Difficulty.
@@ -89,7 +95,7 @@ func test_only_the_first_tap_counts() -> void:
 	assert_eq(screen._run.index, 1)  # Only one answer was taken.
 
 
-# 5 right answers pass and keep the Words Level as passed, with no Stars (D-036).
+# 5 right answers pass, keep the Words Level as passed with no Stars, and earn Trophies (D-038).
 func test_five_right_passes_and_saves() -> void:
 	var screen := _open(SCREEN)  # The Words screen.
 	for i in range(5):  # Five questions ...
@@ -97,8 +103,30 @@ func test_five_right_passes_and_saves() -> void:
 	assert_true(screen.is_finished())  # The end shows.
 	assert_has(_texts(screen), "Words passed!")  # Passed.
 	assert_has(_texts(screen), "5 of 5 right")  # The count.
+	assert_has(_texts(screen), "Trophy earned!")  # The gold banner.
 	assert_true(Save.progress.is_words_passed(Difficulty.Kind.EASY))  # Kept as passed.
+	assert_true(Save.records.has_trophy("word_starter"))  # Word Starter earned.
+	assert_true(Save.records.has_trophy("perfect_words"))  # Perfect Words earned.
 	assert_eq(Save.progress.total_stars(), 0)  # No Stars.
+	assert_false(screen.is_ready_card_showing())  # Not the last Words Level, so no "Are you ready?".
+
+
+# Passing the last of the three Words Levels asks "Are you ready?", and "I'm ready!" opens Easy Facts (D-038).
+func test_last_words_level_asks_are_you_ready() -> void:
+	Save.progress.record_words(Difficulty.Kind.EASY, 4)  # Words Easy passed before.
+	Save.progress.record_words(Difficulty.Kind.MEDIUM, 4)  # Words Medium passed before.
+	Game.difficulty = Difficulty.Kind.HARD  # Now Words Hard.
+	var screen := _open(SCREEN)  # The Words screen.
+	for i in range(5):  # Five questions ...
+		_answer(screen, i < 4)  # ... four right.
+	assert_true(Save.progress.is_episode_open(1), "Easy Facts is open now")  # The facts are open.
+	screen._show_ready_card()  # Skip the wait before the card.
+	assert_true(screen.is_ready_card_showing(), "The card asks")  # The question shows.
+	var buttons: Array = screen.find_children("*", "Button", true, false).map(func(n: Node) -> String: return (n as Button).text)  # Every button's text.
+	assert_has(buttons, "I'm ready!")  # The go button.
+	assert_has(buttons, "Not yet")  # The stay button.
+	screen.go_back()  # Back closes the card first ...
+	assert_false(screen.is_ready_card_showing(), "Back closes the card")  # ... and stays.
 
 
 # 3 right answers do not pass and keep nothing.
@@ -111,16 +139,26 @@ func test_three_right_does_not_pass() -> void:
 	assert_false(Save.progress.is_words_passed(Difficulty.Kind.EASY))  # Not kept.
 
 
-# Episode 1's Level select shows the Words card first, before Level 1.
-func test_level_select_shows_words_card_in_episode_one() -> void:
-	var screen := _open(LEVELS)  # Level select.
-	var texts := _texts(screen)  # Its texts.
-	assert_has(texts, "Words")  # The Words card.
-	assert_lt(texts.find("Words"), texts.find("1"))  # Before Level 1.
-
-
-# Other Episodes have no Words card.
-func test_no_words_card_in_episode_two() -> void:
-	Game.episode = 2  # Episode 2.
+# Level select has no Words card any more: the Words Levels have their own Episode (D-038).
+func test_level_select_has_no_words_card() -> void:
+	Game.episode = 1  # Easy Facts.
 	var screen := _open(LEVELS)  # Level select.
 	assert_does_not_have(_texts(screen), "Words")  # No Words card.
+
+
+# Episode select shows Division Words first as Episode 1, and the fact Episodes as 2 to 5 (D-038).
+func test_episode_select_has_five_episodes() -> void:
+	var screen := _open(EPISODES)  # Episode select.
+	var texts := _texts(screen)  # Its texts.
+	assert_has(texts, "Episode 1 · Division Words")  # The Words Episode first.
+	assert_has(texts, "Episode 2 · Easy Facts")  # Easy Facts second.
+	assert_has(texts, "Episode 5 · Fact Families")  # Fact Families last.
+	assert_lt(texts.find("Episode 1 · Division Words"), texts.find("Episode 2 · Easy Facts"))  # In that order.
+
+
+# Words select locks Medium and Hard until the Words Level before is passed.
+func test_words_select_locks_in_order() -> void:
+	var screen := _open(WORDS_SELECT)  # Words select.
+	assert_has(_texts(screen), "Words Easy")  # The three cards ...
+	assert_has(_texts(screen), "Words Hard")  # ... are there.
+	assert_false(Save.progress.is_words_open(Difficulty.Kind.MEDIUM))  # Medium is locked at the start.

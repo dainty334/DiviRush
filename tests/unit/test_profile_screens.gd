@@ -108,7 +108,7 @@ func test_profile_shows_the_learner() -> void:
 	assert_has(texts, "Your buddy")  # The Buddy heading.
 	assert_eq(screen._picker.selected, "Ana")  # Ana is picked.
 	assert_eq(screen._face().buddy, "Ana")  # Ana's face shows.
-	for expected: String in ["3/180", "2/26", "1/60"]:  # Stars, Trophies and Levels passed ...
+	for expected: String in ["3/180", "2/29", "1/60"]:  # Stars, Trophies (29 with the Words Trophies, D-038) and Levels passed ...
 		assert_has(texts, expected, expected)  # ... each shows.
 
 

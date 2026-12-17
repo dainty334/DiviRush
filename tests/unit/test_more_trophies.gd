@@ -30,10 +30,12 @@ func _pass_difficulty(difficulty: int, stars: int = 1) -> void:
 			progress.record(episode, difficulty, level, stars, 100, 60.0)  # ... passed.
 
 
-# There are 26 Trophies: the first 12 in their old places, then the 14 new ones in order, each
-# with a name, a goal and a group that decides its ring colour.
+# There are 29 Trophies: the first 12 in their old places, then the 14 of D-031 in order, then the
+# 3 Words Trophies (D-038), each with a name, a goal and a group that decides its ring colour.
 func test_twenty_six_trophies_in_order() -> void:
-	assert_eq(Trophies.ALL.size(), 26)  # 12 + 14.
+	assert_eq(Trophies.ALL.size(), 29)  # 12 + 14 + 3.
+	assert_eq(Trophies.ALL[26].id, "word_starter")  # The Words Trophies come last ...
+	assert_eq(Trophies.ALL[28].id, "perfect_words")  # ... so older pictures keep their places.
 	assert_eq(Trophies.ALL[0].id, "first_star")  # The first 12 keep their places ...
 	assert_eq(Trophies.ALL[11].id, "division_champion")  # ... to the last of them.
 	for i in range(NEW_IDS.size()):  # The new ones ...
@@ -162,7 +164,7 @@ func test_progress_texts() -> void:
 		"perfect_five": "1 of 5 Levels with 10 of 10",  # Levels at 10 of 10.
 		"perfect_twenty": "1 of 20 Levels with 10 of 10",  # Levels at 10 of 10.
 		"hard_perfect": "0 of 1 Hard Level with 10 of 10",  # Not yet.
-		"missing_number": "0 of 1 Episode 4 Level with 10 of 10",  # Not yet.
+		"missing_number": "0 of 1 Episode 5 Level with 10 of 10",  # Not yet. Fact Families is shown as Episode 5 (D-038).
 		"hundred_right": "18 of 100 right answers",  # Right answers.
 		"five_hundred": "18 of 500 right answers",  # Right answers.
 		"try_again": "0 of 1 Level passed after trying again",  # No comeback yet.

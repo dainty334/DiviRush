@@ -46,7 +46,9 @@ func test_perfect_play_passes_every_level() -> void:
 
 # Passing every Level in order opens every Level of every Episode and Difficulty, one by one (D-008).
 func test_passing_in_order_opens_everything() -> void:
-	var progress := Progress.new()  # A fresh learner: only Episode 1 Easy Level 1 is open.
+	var progress := Progress.new()  # A fresh learner ...
+	for kind: int in KINDS:  # ... who passed the three Words Levels first (D-038),
+		progress.record_words(kind, 5)  # ... so only Easy Facts Easy Level 1 is open.
 	for episode_number in range(1, Progress.EPISODE_COUNT + 1):  # Episodes 1 to 4.
 		for kind: int in KINDS:  # Easy, then Medium, then Hard.
 			for level in range(1, Progress.LEVEL_COUNT + 1):  # Levels 1 to 5.

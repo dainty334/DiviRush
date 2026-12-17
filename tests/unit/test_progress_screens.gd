@@ -41,9 +41,9 @@ func _texts(node: Node) -> Array[String]:
 func test_trophies_screen_shows_all_twelve() -> void:
 	Save.records.trophies.assign(["first_star"])  # One Trophy earned.
 	var screen := _open("trophies_screen")  # The Trophies screen.
-	assert_eq(screen._cards.size(), 26)  # 26 cards (D-031).
-	assert_has(_texts(screen), "1 of 26 earned")  # How many are earned.
-	for i in range(26):  # Each card ...
+	assert_eq(screen._cards.size(), 29)  # 29 cards (D-031, D-038).
+	assert_has(_texts(screen), "1 of 29 earned")  # How many are earned.
+	for i in range(29):  # Each card ...
 		assert_has(_texts(screen._cards[i]), Trophies.ALL[i].name)  # ... shows its Trophy's name, in order.
 
 
@@ -87,7 +87,7 @@ func test_each_trophy_has_its_own_picture() -> void:
 	Save.records.trophies.assign(["first_star"])  # Only "First Star" earned.
 	var screen := _open("trophies_screen")  # The Trophies screen.
 	var pictures := SpriteSheet.trophies()  # Every Trophy picture.
-	for i in range(26):  # Each card ...
+	for i in range(29):  # Each card ...
 		var shown: Array = screen._cards[i].find_children("*", "TextureRect", true, false).map(func(n: Node) -> Texture2D: return (n as TextureRect).texture)  # ... its pictures,
 		assert_has(shown, pictures[i], Trophies.ALL[i].id)  # ... include its own.
 	var earned_picture := _picture_of(screen._cards[0], pictures[0])  # "First Star", earned.
@@ -99,7 +99,7 @@ func test_each_trophy_has_its_own_picture() -> void:
 # The Trophies come 12 to a page, with arrows and "1 / 3" under them (D-032).
 func test_trophy_pages() -> void:
 	var screen := _open("trophies_screen")  # The Trophies screen.
-	assert_eq(screen._pager.count, 3)  # 26 Trophies make 3 pages.
+	assert_eq(screen._pager.count, 3)  # 29 Trophies make 3 pages of 12.
 	assert_eq(screen._pager.label_text(), "1 / 3")  # Page 1 first.
 	assert_true(screen._pager._prev.disabled)  # No page before it.
 	assert_true(screen._cards[0].is_visible_in_tree())  # The first Trophy shows ...
