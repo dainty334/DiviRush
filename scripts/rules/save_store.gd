@@ -19,9 +19,10 @@ func _init(file_path: String = DEFAULT_PATH) -> void:
 	path = file_path  # Remember the file.
 
 
-# Returns the Settings a new player starts with: music, sound effects and vibration all on.
+# Returns the Settings a new player starts with: music, sound effects, vibration and the
+# vinculum all on. An older save without "vinculum" keeps this default when it loads (D-037).
 static func default_settings() -> Dictionary:
-	return {"music": true, "sfx": true, "vibration": true}  # Everything on at first.
+	return {"music": true, "sfx": true, "vibration": true, "vinculum": true}  # Everything on at first.
 
 
 # Writes all bests, Settings and (when given) the game records and the Profile to the file.
