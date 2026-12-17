@@ -186,10 +186,10 @@ func _star_frames() -> Array:
 	return frames  # Hand back all six.
 
 
-# Seventeen small 96 x 96 icons, in this order (15 tick and 16 flame for the Records tiles, D-032):
+# Twenty small 96 x 96 icons, in this order (15 tick and 16 flame for the Records tiles, D-032):
 # 0 back arrow, 1 gold Star, 2 empty Star, 3 clock, 4 lock, 5 music note, 6 speaker, 7 vibrating phone,
 # 8 play arrow, 9 question mark, 10 gear, 11 door (for the Main menu, D-017), 12 Trophy, 13 bar chart (D-022, D-023),
-# 14 pencil (D-030).
+# 14 pencil (D-030), 15 tick, 16 flame, 17 pause, 18 restart, 19 Levels (D-040).
 func _icon_frames() -> Array:
 	var frames := []  # The finished icons.
 	frames.append("<path d=\"M60 20 L30 48 L60 76\" fill=\"none\" stroke=\"%s\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" % INK)  # 0: back arrow.
@@ -221,7 +221,27 @@ func _icon_frames() -> Array:
 	var flame := "<path d=\"M48 8 C64 30 78 42 76 62 C74 80 62 88 48 88 C34 88 22 80 20 62 C18 46 30 36 34 22 C40 34 44 38 48 40 C50 28 50 18 48 8 Z\" fill=\"%s\" stroke=\"%s\" stroke-width=\"6\" stroke-linejoin=\"round\"/>" % [ORANGE, INK]  # 16: an orange flame ...
 	flame += "<path d=\"M48 50 C58 60 62 66 60 74 C58 82 52 84 48 84 C44 84 38 82 36 74 C34 66 42 60 48 50 Z\" fill=\"%s\"/>" % YELLOW  # ... with a yellow middle, for the best streak (D-032).
 	frames.append(flame)  # 16: flame.
-	return frames  # Hand back all seventeen.
+	frames.append_array(_pause_icon_frames())  # 17-19: the Pause button and the Paused card icons (D-040).
+	return frames  # Hand back all twenty.
+
+
+# Three icons for pausing a Level (D-040): 17 pause (two dark bars, like the Back arrow), and, white
+# with a dark outline like the Main menu icons, 18 restart (a round arrow), 19 Levels (four small Level cards in a square).
+func _pause_icon_frames() -> Array:
+	var frames := []  # The finished icons.
+	var pause := "<rect x=\"24\" y=\"18\" width=\"17\" height=\"60\" rx=\"6\" fill=\"%s\"/>" % INK  # 17: the left bar ...
+	pause += "<rect x=\"55\" y=\"18\" width=\"17\" height=\"60\" rx=\"6\" fill=\"%s\"/>" % INK  # ... and the right bar, solid dark like the Back arrow, so they show on the white button.
+	frames.append(pause)  # 17: pause.
+	var arc := "M76 52 A28 28 0 1 1 62 27.8"  # Most of a circle, going round from the right side to the top right.
+	var restart := "<path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"20\" stroke-linecap=\"round\"/>" % [arc, INK]  # 18: a thick dark ring (its outline) ...
+	restart += "<path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"8\" stroke-linecap=\"round\"/>" % [arc, WHITE]  # ... with a white ring inside it,
+	restart += "<polygon points=\"68,13 78,36 54,38\" fill=\"%s\" stroke=\"%s\" stroke-width=\"6\" stroke-linejoin=\"round\"/>" % [WHITE, INK]  # ... and the arrow head that turns it round.
+	frames.append(restart)  # 18: restart.
+	var grid := ""  # 19: Levels.
+	for spot: Vector2 in [Vector2(12, 12), Vector2(52, 12), Vector2(12, 52), Vector2(52, 52)]:  # Four small cards in a square ...
+		grid += "<rect x=\"%d\" y=\"%d\" width=\"32\" height=\"32\" rx=\"8\" fill=\"%s\" stroke=\"%s\" stroke-width=\"7\"/>" % [spot.x, spot.y, WHITE, INK]  # ... each white with a dark outline.
+	frames.append(grid)  # 19: Levels.
+	return frames  # Hand back all three.
 
 
 # One 200 x 200 picture for each Trophy (D-031), in Trophies.ALL order: a ring in its group's colour
