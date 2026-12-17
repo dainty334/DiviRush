@@ -120,12 +120,16 @@ func test_next_moves_on() -> void:
 	var time_before: float = screen._run.total_time  # The Level time so far.
 	screen._show_solution()  # The card shows.
 	assert_true(screen.is_solution_showing())  # It is there.
-	var texts: Array = screen._bubble_area.find_children("*", "Label", true, false).map(func(n: Node) -> String: return (n as Label).text)  # Its words.
+	var texts: Array = screen._solution.find_children("*", "Label", true, false).map(func(n: Node) -> String: return (n as Label).text)  # Its words.
 	assert_has(texts, "How to solve it")  # The title.
+	assert_false(screen._bubble_area.visible, "The card takes the bubbles' place")  # No bubbles behind it.
+	assert_false(screen._tap_hint.visible, "No bubble hint while the card shows")  # Nothing to tap but Next.
+	assert_eq(screen._solution.size_flags_vertical, Control.SIZE_EXPAND_FILL)  # It fills the space under the item card.
 	screen._process(30.0)  # 30 seconds of reading ...
 	assert_eq(screen._run.total_time, time_before)  # ... are not counted in the Level time.
 	screen.press_solution_next()  # Tap "Next".
 	assert_false(screen.is_solution_showing())  # The card is gone.
+	assert_true(screen._bubble_area.visible and screen._tap_hint.visible, "The bubbles and hint come back")  # Ready for the next item.
 	assert_eq(screen._run.index, 1)  # Item 2 shows.
 	assert_eq(screen._state, screen.State.ASKING)  # Waiting for a tap again.
 
@@ -133,3 +137,16 @@ func test_next_moves_on() -> void:
 # A new player starts with "Show solution" on.
 func test_new_player_has_the_switch_on() -> void:
 	assert_true(SaveStore.default_settings().solution)  # On at first.
+
+
+# Pausing while the card shows hides it, and Resume brings back the card, not the bubbles.
+func test_pause_keeps_the_card_in_place() -> void:
+	var screen := _open_play()  # The Play screen.
+	_tap(screen, false)  # A wrong tap on item 1.
+	screen._wait.stop()  # Skip the feedback wait.
+	screen._show_solution()  # The card shows.
+	screen.pause_level()  # Tap Pause.
+	assert_false(screen._solution.visible, "The card hides under the Paused card")  # Nothing to read while paused.
+	screen.resume_level()  # Tap Resume.
+	assert_true(screen._solution.visible, "The card comes back")  # Still reading.
+	assert_false(screen._bubble_area.visible, "The bubbles stay hidden")  # The card keeps their place.
