@@ -98,7 +98,21 @@ func _capture_all() -> void:
 	await _capture_episode_two(save, game)  # Episode 2 screens.
 	await _capture_episode_three(save, game)  # Episode 3 screens.
 	await _capture_episode_four(save, game)  # Episode 4 screens with missing-number items.
+	await _capture_division_sign(save, game)  # The ÷ look, with the Vinculum switch off (D-037).
 	quit()  # Close when done.
+
+
+# Saves the item card in the ÷ look and the Settings screen with the Vinculum switch off (D-037).
+# Every other picture shows the vinculum, the look a new player starts with. The switch is changed
+# only in memory, so the real save file is not written, and it is turned back on at the end.
+func _capture_division_sign(save: Node, game: Node) -> void:
+	save.settings.vinculum = false  # The ÷ look.
+	await _shot("settings_screen", "44_settings_vinculum_off")  # The switch shows OFF.
+	game.episode = 1  # Episode 1 chosen.
+	game.difficulty = 0  # Easy chosen (0 = Difficulty.Kind.EASY).
+	game.level = 3  # Level 3, the same Level as picture 08.
+	await _shot("play_screen", "45_play_division_sign")  # "56 ÷ 8" with "= ?" under it.
+	save.settings.vinculum = true  # Back to the vinculum.
 
 
 # Saves the Episode 2 screens: Episode select with Episode 2 open, its Level select with the
