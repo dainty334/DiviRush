@@ -2,6 +2,7 @@
 # on the left, the dividend under a bar, and the quotient on top of the bar. The curved side and
 # the bar are drawn as one joined line, like the long division sign in a notebook.
 # MathText makes one of these for item cards when the Vinculum switch in Settings is on.
+# SolutionCard also adds the notebook steps under the dividend with show_work (D-039).
 class_name LongDivision  # Lets other scripts write LongDivision.new(...).
 extends Control  # Draws by hand in _draw, so it needs no child nodes.
 
@@ -16,6 +17,9 @@ var _quotient := ""  # The number on top, for example "7", or "?"; empty leaves 
 var _size := 40  # Font size of the numbers, in pixels.
 var _ink := Palette.INK  # Colour of the divisor, the dividend and the sign.
 var _top_colour := Palette.INK  # Colour of the quotient on top (blue while asking, green or pink after).
+var _product := ""  # The worked solution's product, written under the dividend with a − sign (D-039); empty shows no steps.
+var _rest := ""  # What is left after the take-away, written under a line (always "0" in DiviRush).
+var _work_colour := Palette.BLUE  # Colour of the steps, so they stand apart from the question.
 
 
 # Splits a division sentence into [dividend, divisor, quotient]. Used by MathText before it makes
@@ -47,6 +51,16 @@ func _init(parts: PackedStringArray, font_size: int, ink: Color, top_colour: Col
 	custom_minimum_size = _layout().size  # Ask for exactly the room the drawing needs.
 
 
+# Adds the notebook steps under the dividend (D-039): the product with a − sign, a line, and what is
+# left. For 56 ÷ 8 that is "− 56", a line, and "0". Called by SolutionCard after the drawing is made.
+func show_work(product: String, rest: String, colour: Color) -> void:
+	_product = product  # The number taken away.
+	_rest = rest  # What is left.
+	_work_colour = colour  # The colour of the steps.
+	custom_minimum_size = _layout().size  # The drawing is taller now, so ask for the new room.
+	queue_redraw()  # Draw it again with the steps.
+
+
 # Works out where every part goes. Returns a dictionary of positions (left x of each number,
 # baselines, the sign's corners) and the whole size. Used by _init for the size and by _draw.
 func _layout() -> Dictionary:
@@ -61,7 +75,24 @@ func _layout() -> Dictionary:
 	var dividend_end := x_dividend + _width_of(_dividend)  # Right edge of the dividend.
 	var x_quotient := dividend_end - _width_of(_quotient)  # The quotient lines up with the dividend's right edge, as on paper.
 	var bar_end := dividend_end + s * GAP  # The bar reaches a little past the dividend.
+	var bottom := sign_bottom  # The lowest point of the drawing, lower when the steps show.
+	var p_base := d_base + s * (0.34 + CAP)  # Baseline of the product row, under the dividend (D-039).
+	var x_product := dividend_end - _width_of(_product)  # The product lines up with the dividend's right edge.
+	var minus_w := _width_of("−")  # How wide the − sign is.
+	var x_minus := x_product - minus_w - s * 0.08  # The − sign sits just left of the product.
+	var work_line_y := p_base + s * 0.2  # The line under the product.
+	var r_base := work_line_y + s * (0.22 + CAP)  # Baseline of what is left, under the line.
+	var x_rest := dividend_end - _width_of(_rest)  # What is left lines up with the dividend's right edge too.
+	if _product != "":  # The steps show ...
+		bottom = r_base + s * 0.12  # ... so the drawing reaches down past what is left.
 	return {  # Every position the drawing needs.
+		"p_base": p_base,  # Product baseline.
+		"x_product": x_product,  # Left of the product.
+		"x_minus": x_minus,  # Left of the − sign.
+		"work_line_y": work_line_y,  # Height of the line under the product.
+		"r_base": r_base,  # Baseline of what is left.
+		"x_rest": x_rest,  # Left of what is left.
+		"dividend_end": dividend_end,  # Right edge of the dividend.
 		"line": line,  # Line width.
 		"q_base": q_base,  # Quotient baseline.
 		"bar_y": bar_y,  # Bar height.
@@ -71,7 +102,7 @@ func _layout() -> Dictionary:
 		"x_dividend": x_dividend,  # Left of the dividend.
 		"x_quotient": x_quotient,  # Left of the quotient.
 		"bar_end": bar_end,  # Right end of the bar.
-		"size": Vector2(bar_end + line, sign_bottom + line),  # The whole drawing, with room for the line's width.
+		"size": Vector2(bar_end + line, bottom + line),  # The whole drawing, with room for the line's width.
 	}  # End of the positions.
 
 
@@ -100,6 +131,12 @@ func _draw() -> void:
 	draw_polyline(points, _ink, at.line, true)  # Draw the whole sign as one smooth line.
 	draw_circle(points[0], at.line / 2.0, _ink)  # Round the bottom end of the curve.
 	draw_circle(points[points.size() - 1], at.line / 2.0, _ink)  # Round the right end of the bar.
+	if _product == "":  # No steps to show ...
+		return  # ... so the drawing is done.
+	_draw_number("−", at.x_minus, at.p_base, _work_colour)  # The − sign of the take-away step.
+	_draw_number(_product, at.x_product, at.p_base, _work_colour)  # The product, under the dividend.
+	draw_line(Vector2(at.x_minus, at.work_line_y), Vector2(at.dividend_end, at.work_line_y), _work_colour, at.line, true)  # The line under the product, as in a notebook.
+	_draw_number(_rest, at.x_rest, at.r_base, _work_colour)  # What is left, under the line.
 
 
 # Draws one number with its baseline at y, or a thick rounded box when it is the hidden number.
