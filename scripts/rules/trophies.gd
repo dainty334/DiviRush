@@ -1,6 +1,7 @@
-# The 26 Trophies and their goals (D-023, D-031): rewards for progress, accuracy and practice, never
-# for speed, like the Stars. A Trophy is earned once and kept. A plain class with no scene, so tests
-# can check every goal.
+# The 29 Trophies and their goals (D-023, D-031, D-038): rewards for progress, accuracy and practice,
+# never for speed, like the Stars. A Trophy is earned once and kept. A plain class with no scene, so
+# tests can check every goal. Goals name Episodes by the number shown on screen: the fact Episodes,
+# saved as 1 to 4, are shown as 2 to 5 after the Division Words Episode (D-038).
 class_name Trophies  # Lets the Save autoload, the screens and tests write Trophies.award(...).
 extends RefCounted  # Only its constants and static functions are used.
 
@@ -8,10 +9,10 @@ const ALL := [  # Every Trophy, in the order the Trophies screen shows them: id,
 	{"id": "first_star", "name": "First Star", "goal": "Earn your first Star", "group": "progress"},  # The first Star.
 	{"id": "perfect_10", "name": "Perfect 10", "goal": "Get 10 of 10 in a Level", "group": "accuracy"},  # Three Stars once.
 	{"id": "on_a_roll", "name": "On a Roll", "goal": "Get 5 right in a row", "group": "accuracy"},  # A streak of 5.
-	{"id": "easy_facts", "name": "Easy Facts", "goal": "Pass Episode 1 Easy Level 5", "group": "progress"},  # Episode 1 Easy done.
-	{"id": "middle_facts", "name": "Middle Facts", "goal": "Pass Episode 2 Easy Level 5", "group": "progress"},  # Episode 2 Easy done.
-	{"id": "hard_facts", "name": "Hard Facts", "goal": "Pass Episode 3 Easy Level 5", "group": "progress"},  # Episode 3 Easy done.
-	{"id": "fact_families", "name": "Fact Families", "goal": "Pass Episode 4 Easy Level 5", "group": "progress"},  # Episode 4 Easy done.
+	{"id": "easy_facts", "name": "Easy Facts", "goal": "Pass Episode 2 Easy Level 5", "group": "progress"},  # Easy Facts' Easy done (saved as Episode 1).
+	{"id": "middle_facts", "name": "Middle Facts", "goal": "Pass Episode 3 Easy Level 5", "group": "progress"},  # Middle Facts' Easy done (saved as Episode 2).
+	{"id": "hard_facts", "name": "Hard Facts", "goal": "Pass Episode 4 Easy Level 5", "group": "progress"},  # Hard Facts' Easy done (saved as Episode 3).
+	{"id": "fact_families", "name": "Fact Families", "goal": "Pass Episode 5 Easy Level 5", "group": "progress"},  # Fact Families' Easy done (saved as Episode 4).
 	{"id": "medium_ready", "name": "Medium Ready", "goal": "Pass a Medium Level", "group": "progress"},  # Any Medium pass.
 	{"id": "hard_hero", "name": "Hard Hero", "goal": "Pass a Hard Level", "group": "progress"},  # Any Hard pass.
 	{"id": "star_collector", "name": "Star Collector", "goal": "Earn 50 Stars", "group": "progress"},  # 50 Stars.
@@ -24,13 +25,16 @@ const ALL := [  # Every Trophy, in the order the Trophies screen shows them: id,
 	{"id": "perfect_five", "name": "Perfect Five", "goal": "Get 10 of 10 in 5 Levels", "group": "accuracy"},  # Five Levels at three Stars.
 	{"id": "perfect_twenty", "name": "Perfect Twenty", "goal": "Get 10 of 10 in 20 Levels", "group": "accuracy"},  # Twenty Levels at three Stars.
 	{"id": "hard_perfect", "name": "Hard Perfect", "goal": "Get 10 of 10 in a Hard Level", "group": "accuracy"},  # A Hard Level at three Stars.
-	{"id": "missing_number", "name": "Missing Number", "goal": "Get 10 of 10 in an Episode 4 Level", "group": "accuracy"},  # The missing-number Episode.
+	{"id": "missing_number", "name": "Missing Number", "goal": "Get 10 of 10 in an Episode 5 Level", "group": "accuracy"},  # The missing-number Episode, Fact Families.
 	{"id": "hundred_right", "name": "Hundred Right", "goal": "Get 100 answers right", "group": "practice"},  # 100 right answers.
 	{"id": "five_hundred", "name": "Five Hundred", "goal": "Get 500 answers right", "group": "practice"},  # 500 right answers.
 	{"id": "try_again", "name": "Try Again", "goal": "Pass a Level you missed before", "group": "practice"},  # A comeback.
 	{"id": "three_days", "name": "Three Days", "goal": "Play on 3 different days", "group": "practice"},  # Practice spread over days.
 	{"id": "super_streak", "name": "Super Streak", "goal": "Get 30 right in a row", "group": "accuracy"},  # A streak across Levels.
 	{"id": "perfect_run", "name": "Perfect Run", "goal": "Get 10 of 10 in all 5 Levels of a Difficulty", "group": "accuracy"},  # A whole perfect set.
+	{"id": "word_starter", "name": "Word Starter", "goal": "Pass Words Easy", "group": "progress"},  # The first Words Level (D-038). Added at the end, so older pictures keep their places.
+	{"id": "word_expert", "name": "Word Expert", "goal": "Pass all three Words Levels", "group": "progress"},  # The whole Division Words Episode.
+	{"id": "perfect_words", "name": "Perfect Words", "goal": "Get 5 of 5 in a Words Level", "group": "accuracy"},  # Every Words question right once.
 ]  # End of the list.
 const PERFECT_FIVE := 5  # "Perfect Five": 5 Levels at 10 of 10.
 const PERFECT_TWENTY := 20  # "Perfect Twenty": 20 Levels at 10 of 10.
@@ -78,6 +82,16 @@ static func progress_text(id: String, progress: Progress, records: Records) -> S
 	var goal := 1  # How much the goal needs; most goals need one thing.
 	var what := ""  # What is counted.
 	match id:  # Each Trophy counts its own thing.
+		"word_starter":  # Words Easy.
+			now = 1 if is_goal_met(id, progress, records) else 0  # Done or not.
+			what = "Words Level passed"  # One pass.
+		"word_expert":  # All three Words Levels.
+			now = progress.words_passed_count()  # Words Levels passed so far.
+			goal = Difficulty.Kind.size()  # 3.
+			what = "Words Levels passed"  # Passes.
+		"perfect_words":  # 5 of 5 in a Words Level.
+			now = 1 if is_goal_met(id, progress, records) else 0  # Done or not.
+			what = "Words Level with 5 of 5"  # One such play.
 		"first_star":  # Any Star.
 			now = progress.total_stars()  # Stars so far.
 			what = "Star"  # One Star.
@@ -123,7 +137,7 @@ static func progress_text(id: String, progress: Progress, records: Records) -> S
 			what = "Hard Level with 10 of 10"  # One such Level.
 		"missing_number":  # An Episode 4 Level at 10 of 10.
 			now = 1 if is_goal_met(id, progress, records) else 0  # Done or not.
-			what = "Episode 4 Level with 10 of 10"  # One such Level.
+			what = "Episode 5 Level with 10 of 10"  # One such Level (Fact Families, saved as Episode 4).
 		"hundred_right", "five_hundred":  # Right answers.
 			now = records.correct_total  # Right answers so far.
 			goal = HUNDRED if id == "hundred_right" else FIVE_HUNDRED  # 100 or 500.
@@ -163,6 +177,15 @@ static func _easy_passed(progress: Progress, episode: int) -> int:
 # Returns true when a Trophy's goal is met by the bests and records.
 static func is_goal_met(id: String, progress: Progress, records: Records) -> bool:
 	match id:  # Each Trophy has its own goal.
+		"word_starter":  # Words Easy passed (D-038).
+			return progress.is_words_passed(Difficulty.Kind.EASY)  # 4 or 5 right once.
+		"word_expert":  # All three Words Levels passed.
+			return progress.all_words_passed()  # Easy, Medium and Hard.
+		"perfect_words":  # 5 of 5 in any Words Level.
+			for difficulty: int in Difficulty.Kind.values():  # Each Words Level ...
+				if progress.words_best_of(difficulty) >= WordsQuestions.EASY.size():  # ... with all 5 right ...
+					return true  # ... is enough.
+			return false  # None yet.
 		"first_star":  # At least one Star.
 			return progress.total_stars() >= 1  # Any Star counts.
 		"perfect_10":  # 10 of 10 in some Level.

@@ -1,5 +1,5 @@
 # Trophies screen (D-023, D-030), with two tabs:
-#   Trophies  all 26 Trophies, each with its own picture (D-031). Earned ones show in colour; ones not
+#   Trophies  all 29 Trophies, each with its own picture (D-031). Earned ones show in colour; ones not
 #             yet earned show their picture in grey with a small lock, and their goal. Tapping one opens
 #             its card: its name, its goal, and the day it was earned, or how far along the learner is.
 #             They come 12 to a page, turned with the arrows and "1 / 3" under the grid (D-032).
@@ -70,7 +70,7 @@ func _make_trophy_page() -> VBoxContainer:
 	var centre := CenterContainer.new()  # Keeps the grid in the middle.
 	centre.size_flags_vertical = Control.SIZE_EXPAND_FILL  # The arrows sit at the bottom.
 	page.add_child(centre)  # Add it.
-	var page_count := ceili(Trophies.ALL.size() / float(PER_PAGE))  # 26 Trophies make 3 pages.
+	var page_count := ceili(Trophies.ALL.size() / float(PER_PAGE))  # 29 Trophies make 3 pages.
 	for p in range(page_count):  # Each page ...
 		var grid := GridContainer.new()  # ... its own grid,
 		grid.columns = 3  # ... of three columns,

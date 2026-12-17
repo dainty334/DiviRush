@@ -52,7 +52,7 @@ func _init() -> void:
 	_save_sheet("mascot_ana", 450, 780, _mascot_parts(true))  # Ana from head to toe, in ten parts (D-026 to D-028).
 	_save_sheet("mascot_migo", 450, 780, _mascot_parts(false))  # Migo from head to toe, in ten parts (D-026 to D-028).
 	_save_sheet("mascot_wave", SpriteSheet.MASCOT_WAVE_SIZE.x, SpriteSheet.MASCOT_WAVE_SIZE.y, _mascot_wave_frames())  # Both students use the same open hand and bent arm.
-	_save_sheet("trophies", 200, 200, _trophy_frames())  # A picture for each of the 26 Trophies, in Trophies.ALL order (D-031).
+	_save_sheet("trophies", 200, 200, _trophy_frames())  # A picture for each of the 29 Trophies, in Trophies.ALL order (D-031, D-038).
 	_save_icon_svg()  # The app icon (icon.svg in the project folder).
 	quit()  # Close the tool when done.
 
@@ -240,6 +240,25 @@ func _trophy_frames() -> Array:
 # Returns the emblem drawn inside one Trophy's ring, kept within the middle of the 200 x 200 frame.
 func _trophy_emblem(id: String) -> String:
 	match id:  # Each Trophy has its own picture.
+		"word_starter":  # An open book, for the first Words Level (D-038).
+			var book := "<path d=\"M100 64 C84 52 60 52 44 58 V146 C60 140 84 140 100 152 Z\" fill=\"%s\" stroke=\"%s\" stroke-width=\"8\" stroke-linejoin=\"round\"/>" % [WHITE, INK]  # The left page ...
+			book += "<path d=\"M100 64 C116 52 140 52 156 58 V146 C140 140 116 140 100 152 Z\" fill=\"%s\" stroke=\"%s\" stroke-width=\"8\" stroke-linejoin=\"round\"/>" % [WHITE, INK]  # ... the right page,
+			for y in [84, 104, 124]:  # ... three lines of words on each page,
+				book += "<path d=\"M58 %d H88 M112 %d H142\" stroke=\"%s\" stroke-width=\"5\" stroke-linecap=\"round\"/>" % [y, y, BLUE]  # ... one line on each side,
+			book += "<polygon points=\"124,46 140,46 140,80 132,72 124,80\" fill=\"%s\" stroke=\"%s\" stroke-width=\"5\" stroke-linejoin=\"round\"/>" % [PINK, INK]  # ... and a pink bookmark.
+			return book  # Open book.
+		"word_expert":  # A graduation cap, for all three Words Levels.
+			var cap := "<path d=\"M66 104 V132 C66 146 134 146 134 132 V104\" fill=\"%s\" stroke=\"%s\" stroke-width=\"8\" stroke-linejoin=\"round\"/>" % [NAVY, INK]  # The cap's band ...
+			cap += "<polygon points=\"100,52 164,84 100,116 36,84\" fill=\"%s\" stroke=\"%s\" stroke-width=\"8\" stroke-linejoin=\"round\"/>" % [NAVY, INK]  # ... the flat top,
+			cap += "<path d=\"M100 84 L146 104 V134\" fill=\"none\" stroke=\"%s\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" % YELLOW  # ... the gold cord,
+			cap += _circle(146, 140, 9, YELLOW, 5.0)  # ... its tassel,
+			cap += _circle(100, 84, 7, YELLOW, 5.0)  # ... and the button on top.
+			return cap  # Graduation cap.
+		"perfect_words":  # A speech bubble with a 5, for 5 of 5 in a Words Level.
+			var talk := "<path d=\"M58 54 H142 Q156 54 156 68 V118 Q156 132 142 132 H92 L66 154 L72 132 H58 Q44 132 44 118 V68 Q44 54 58 54 Z\" fill=\"%s\" stroke=\"%s\" stroke-width=\"8\" stroke-linejoin=\"round\"/>" % [WHITE, INK]  # The bubble ...
+			talk += _number("5", 86, 93, 44, BLUE, 10.0)  # ... a big blue 5,
+			talk += "<polygon points=\"%s\" fill=\"%s\" stroke=\"%s\" stroke-width=\"5\" stroke-linejoin=\"round\"/>" % [_star_points(124, 94, 18), YELLOW, INK]  # ... and a gold Star beside it.
+			return talk  # Speech bubble.
 		"first_star":  # A big gold Star.
 			return "<polygon points=\"%s\" fill=\"%s\" stroke=\"%s\" stroke-width=\"8\" stroke-linejoin=\"round\"/>" % [_star_points(100, 106, 50), YELLOW, INK]  # The Star.
 		"perfect_10":  # A gold medal with "10".
@@ -250,14 +269,14 @@ func _trophy_emblem(id: String) -> String:
 			ball += "<path d=\"M88 92 A28 28 0 0 1 124 76\" fill=\"none\" stroke=\"%s\" stroke-width=\"8\" stroke-linecap=\"round\"/>" % WHITE  # ... with a shine.
 			ball += "<path d=\"M44 150 H156\" stroke=\"%s\" stroke-width=\"8\" stroke-linecap=\"round\"/>" % INK  # The ground.
 			return ball  # Ball.
-		"easy_facts":  # A cup with 1 on a sky-blue base.
-			return _cup("1", SKY)  # Cup.
-		"middle_facts":  # A cup with 2 on a green base.
-			return _cup("2", GREEN)  # Cup.
-		"hard_facts":  # A cup with 3 on an orange base.
-			return _cup("3", ORANGE)  # Cup.
-		"fact_families":  # A cup with 4 on a navy base.
-			return _cup("4", NAVY)  # Cup.
+		"easy_facts":  # A cup with 2 on a sky-blue base: Easy Facts is shown as Episode 2 (D-038).
+			return _cup("2", SKY)  # Cup.
+		"middle_facts":  # A cup with 3 on a green base: Middle Facts, Episode 3.
+			return _cup("3", GREEN)  # Cup.
+		"hard_facts":  # A cup with 4 on an orange base: Hard Facts, Episode 4.
+			return _cup("4", ORANGE)  # Cup.
+		"fact_families":  # A cup with 5 on a navy base: Fact Families, Episode 5.
+			return _cup("5", NAVY)  # Cup.
 		"medium_ready":  # An orange rosette.
 			return _rosette(ORANGE, YELLOW)  # Rosette.
 		"hard_hero":  # A pink shield with a white Star.
